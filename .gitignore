@@ -1,0 +1,19 @@
+# Xcode
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+mesa/Configuration/BackendConfiguration.swift
+
+# macOS
+.DS_Store
+.vercel

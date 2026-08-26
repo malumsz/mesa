@@ -1,0 +1,358 @@
+import SwiftUI
+
+struct HomeView: View {
+
+    @EnvironmentObject private var store: RecipeStore
+
+    @State private var searchText: String = ""
+    @State private var selectedCategory: String = "See All"
+    @State private var selectedTab: AppTab = .recipes
+    @State private var showingAddOptions = false
+    @State private var showingAddRecipe = false
+    @State private var showingImportFromVideo = false
+    @State private var recipeToDelete: Recipe?
+    @State private var showDeleteConfirmation = false
+    @State private var selectedRecipeID: UUID?
+
+    private var filteredRecipes: [Recipe] {
+        store.recipes.filter { recipe in
+            let matchesCategory =
+                selectedCategory == "See All" ||
+                recipe.tags.contains(selectedCategory)
+
+            let matchesSearch =
+                searchText.isEmpty ||
+                recipe.title.localizedCaseInsensitiveContains(searchText)
+
+            return matchesCategory && matchesSearch
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+
+            ZStack(alignment: .bottom) {
+
+                Color.appBackground
+                    .ignoresSafeArea()
+                
+
+                currentTabContent
+
+                CustomTabBar(selectedTab: $selectedTab) {
+                    showingAddOptions = true
+                }
+                .padding(.bottom, 10)
+            }
+            .navigationBarHidden(true)
+            .navigationDestination(item: $selectedRecipeID) { recipeID in
+                RecipeDetailView(recipeID: recipeID)
+            }
+
+            .confirmationDialog(
+                "Add a Recipe",
+                isPresented: $showingAddOptions,
+                titleVisibility: .visible
+            ) {
+                Button("Add Manually") {
+                    showingAddRecipe = true
+                }
+                Button("Import from Video") {
+                    showingImportFromVideo = true
+                }
+                Button("Cancel", role: .cancel) {}
+            }
+
+            .sheet(isPresented: $showingAddRecipe) {
+                EditRecipeView()
+            }
+
+            .sheet(isPresented: $showingImportFromVideo) {
+                ImportFromVideoView { newRecipe in
+                    store.add(newRecipe)
+                }
+            }
+
+            .confirmationDialog(
+                "Delete recipe?",
+                isPresented: $showDeleteConfirmation,
+                titleVisibility: .visible,
+                presenting: recipeToDelete
+            ) { recipe in
+
+                Button("Delete", role: .destructive) {
+                    withAnimation(.easeInOut(duration: 0.25)) {
+                        store.delete(recipe)
+                    }
+                }
+
+                Button("Cancel", role: .cancel) {}
+
+            } message: { recipe in
+
+                Text(
+                    "Are you sure you want to delete \"\(recipe.title)\"? This can't be undone."
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var currentTabContent: some View {
+        switch selectedTab {
+        case .recipes:
+            recipesList
+        case .favorites:
+            favoritesList
+        case .settings:
+            SettingsView()
+        }
+    }
+
+    // MARK: - List
+
+    private var recipesList: some View {
+
+        List {
+
+            headerSection
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(
+                    EdgeInsets(
+                        top: 16,
+                        leading: 20,
+                        bottom: 8,
+                        trailing: 20
+                    )
+                )
+
+            ForEach(filteredRecipes) { recipe in
+
+                // Card sem NavigationLink para remover o chevron
+                Button {
+                    selectedRecipeID = recipe.id
+                } label: {
+                    RecipeCardView(recipe: recipe)
+                        .frame(maxWidth: .infinity)
+                }
+                .frame(maxWidth: .infinity)
+                .buttonStyle(.plain)
+
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(
+                    EdgeInsets(
+                        top: 0,
+                        leading: 20,
+                        bottom: 14,
+                        trailing: 20
+                    )
+                )
+
+                // Swipe para deletar continua funcionando
+                .swipeActions(
+                    edge: .trailing,
+                    allowsFullSwipe: false
+                ) {
+
+                    Button(role: .destructive) {
+
+                        recipeToDelete = recipe
+                        showDeleteConfirmation = true
+
+                    } label: {
+
+                        Label(
+                            "Delete",
+                            systemImage: "trash"
+                        )
+                    }
+                }
+
+                .transition(
+                    .opacity.combined(
+                        with: .scale(scale: 0.96)
+                    )
+                )
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.appBackground)
+
+        // Espaço para a tab bar flutuante
+        .safeAreaInset(edge: .bottom) {
+            Color.clear
+                .frame(height: 90)
+        }
+
+        .animation(
+            .easeInOut(duration: 0.25),
+            value: filteredRecipes
+        )
+
+    }
+
+    private var favoritesList: some View {
+        let favorites = store.recipes.filter(\.isFavorite)
+
+        return List {
+            Text("Favoritos")
+                .font(.largeTitle.bold())
+                .foregroundStyle(Color.appTextPrimary)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 20, leading: 20, bottom: 14, trailing: 20))
+
+            if favorites.isEmpty {
+                ContentUnavailableView(
+                    "Nenhuma receita favorita",
+                    systemImage: "heart",
+                    description: Text("Toque no coração de uma receita para encontrá-la aqui.")
+                )
+                .foregroundStyle(Color.appTextSecondary)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
+            } else {
+                ForEach(favorites) { recipe in
+                    Button {
+                        selectedRecipeID = recipe.id
+                    } label: {
+                        RecipeCardView(recipe: recipe)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.plain)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 14, trailing: 20))
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .background(Color.appBackground)
+        .safeAreaInset(edge: .bottom) {
+            Color.clear.frame(height: 90)
+        }
+    }
+
+    // MARK: - Header
+
+    private var headerSection: some View {
+
+        VStack(
+            alignment: .leading,
+            spacing: 20
+        ) {
+
+            searchBar
+
+            categoriesSection
+
+            Text("Recipes")
+                .font(.headline)
+                .foregroundStyle(Color.appTextPrimary)
+        }
+    }
+
+    // MARK: - Sections
+
+    private var searchBar: some View {
+
+        HStack(spacing: 12) {
+
+            HStack(spacing: 8) {
+
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Color.appTextSecondary)
+
+                TextField(
+                    "Search recipes",
+                    text: $searchText
+                )
+                .foregroundStyle(Color.appTextPrimary)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .background(
+                Capsule()
+                    .fill(Color.appSurface)
+            )
+
+            Button {
+
+                // TODO: abrir filtros avançados
+
+            } label: {
+
+                Image(systemName: "slider.horizontal.3")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.appOnAccent)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        Circle()
+                            .fill(Color.appAccent)
+                    )
+            }
+        }
+    }
+
+    private var categoriesSection: some View {
+
+        VStack(
+            alignment: .leading,
+            spacing: 12
+        ) {
+
+            Text("Categories")
+                .font(.headline)
+                .foregroundStyle(Color.appTextPrimary)
+
+            ScrollView(
+                .horizontal,
+                showsIndicators: false
+            ) {
+
+                HStack(spacing: 10) {
+
+                    ForEach(MockData.categories) { category in
+
+                        Button {
+
+                            withAnimation(
+                                .easeInOut(duration: 0.25)
+                            ) {
+                                selectedCategory = category.name
+                            }
+
+                        } label: {
+
+                            CategoryChip(
+                                title: category.name,
+                                isSelected:
+                                    selectedCategory == category.name
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+    }
+}
+
+#Preview {
+
+    HomeView()
+        .environmentObject(RecipeStore())
+}
+
+#Preview("Dark") {
+
+    HomeView()
+        .environmentObject(RecipeStore())
+        .preferredColorScheme(.dark)
+}

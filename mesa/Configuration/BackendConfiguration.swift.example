@@ -1,0 +1,8 @@
+import Foundation
+
+/// Copie este arquivo como `BackendConfiguration.swift` e preencha os valores locais.
+/// O arquivo real é ignorado pelo Git para não publicar a chave de acesso do app.
+enum BackendConfiguration {
+    static let baseURL = URL(string: "https://seu-projeto.vercel.app")!
+    static let apiKey = "cole_a_mesma_MESA_API_KEY_configurada_na_vercel"
+}
