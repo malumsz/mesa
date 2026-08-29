@@ -1,14 +1,15 @@
 import SwiftUI
+import Supabase
 
 enum AppLanguage: String, CaseIterable, Identifiable {
     case portugueseBrazil = "pt-BR"
     case english = "en"
 
     var id: String { rawValue }
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
-        case .portugueseBrazil: "Português (Brasil)"
-        case .english: "English"
+        case .portugueseBrazil: "language.portuguese_brazil"
+        case .english: "language.english"
         }
     }
 }
@@ -19,11 +20,11 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     case dark
 
     var id: String { rawValue }
-    var title: String {
+    var title: LocalizedStringKey {
         switch self {
-        case .system: "Sistema"
-        case .light: "Claro"
-        case .dark: "Escuro"
+        case .system: "appearance.system"
+        case .light: "appearance.light"
+        case .dark: "appearance.dark"
         }
     }
 
@@ -38,8 +39,11 @@ enum AppAppearance: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @EnvironmentObject private var store: RecipeStore
+    @EnvironmentObject private var authManager: AuthManager
+    @Environment(\.locale) private var locale
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
+    @State private var isShowingAuthentication = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -69,11 +73,7 @@ struct SettingsView: View {
                 }
 
                 settingsSection("Dados e importação") {
-                    infoRow(
-                        icon: "externaldrive",
-                        title: "Armazenamento",
-                        detail: "\(store.recipes.count) receita\(store.recipes.count == 1 ? "" : "s") neste aparelho"
-                    )
+                    storageRow
 
                     divider
 
@@ -87,7 +87,7 @@ struct SettingsView: View {
                 settingsSection("Ajuda") {
                     infoRow(icon: "questionmark.circle", title: "Ajuda e suporte", detail: "Em breve")
                     divider
-                    infoRow(icon: "info.circle", title: "Sobre o Mesa", detail: appVersion)
+                    versionRow
                 }
 
                 Text("As receitas ficam salvas localmente neste aparelho. A sincronização de conta será adicionada junto ao sistema de login.")
@@ -100,43 +100,82 @@ struct SettingsView: View {
             .padding(.bottom, 120)
         }
         .background(Color.appBackground)
+        .sheet(isPresented: $isShowingAuthentication) {
+            AuthenticationView()
+                .environmentObject(authManager)
+                .environment(\.locale, Locale(identifier: appLanguage))
+        }
     }
 
     private var accountCard: some View {
-        HStack(spacing: 14) {
-            Image(systemName: "person.crop.circle.fill")
-                .font(.system(size: 42))
-                .foregroundStyle(Color.appAccent)
+        Button {
+            guard !authManager.isAuthenticated else { return }
+            isShowingAuthentication = true
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "person.crop.circle.fill")
+                    .font(.system(size: 42))
+                    .foregroundStyle(Color.appAccent)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Sua conta")
-                    .font(.headline)
-                    .foregroundStyle(Color.appTextPrimary)
-                Text("Entre ou crie uma conta")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.appTextSecondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Sua conta")
+                        .font(.headline)
+                        .foregroundStyle(Color.appTextPrimary)
+                    accountSubtitle
+                        .font(.subheadline)
+                        .foregroundStyle(Color.appTextSecondary)
+                }
+
+                Spacer()
+
+                accountStatus
             }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 22).fill(Color.appSurface))
+    }
 
-            Spacer()
+    @ViewBuilder
+    private var accountSubtitle: some View {
+        switch authManager.state {
+        case .checkingSession:
+            Text("Verificando sessão...")
+        case .signedOut:
+            Text("Entre ou crie uma conta")
+        case .signedIn(let user):
+            Text(user.email ?? AppLocalization.string("Conta conectada", defaultValue: "Connected account", locale: locale))
+        }
+    }
 
-            Text("Em breve")
+    @ViewBuilder
+    private var accountStatus: some View {
+        switch authManager.state {
+        case .checkingSession:
+            ProgressView().tint(Color.appAccent)
+        case .signedOut:
+            Image(systemName: "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(Color.appTextSecondary)
+        case .signedIn:
+            Text("Conectada")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(Color.appAccent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
                 .background(Capsule().fill(Color.appAccent.opacity(0.12)))
         }
-        .padding(18)
-        .background(RoundedRectangle(cornerRadius: 22).fill(Color.appSurface))
     }
 
     private func settingsSection<Content: View>(
-        _ title: String,
+        _ title: LocalizedStringKey,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased())
+            Text(title)
                 .font(.caption.weight(.semibold))
+                .textCase(.uppercase)
                 .foregroundStyle(Color.appTextSecondary)
                 .padding(.leading, 4)
 
@@ -148,9 +187,9 @@ struct SettingsView: View {
 
     private func menuRow(
         icon: String,
-        title: String,
+        title: LocalizedStringKey,
         selection: Binding<String>,
-        options: [(value: String, title: String)]
+        options: [(value: String, title: LocalizedStringKey)]
     ) -> some View {
         HStack(spacing: 12) {
             settingIcon(icon)
@@ -168,7 +207,7 @@ struct SettingsView: View {
         .padding(.vertical, 14)
     }
 
-    private func infoRow(icon: String, title: String, detail: String) -> some View {
+    private func infoRow(icon: String, title: LocalizedStringKey, detail: LocalizedStringKey) -> some View {
         HStack(spacing: 12) {
             settingIcon(icon)
             Text(title)
@@ -178,6 +217,38 @@ struct SettingsView: View {
                 .font(.subheadline)
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.trailing)
+        }
+        .padding(.vertical, 14)
+    }
+
+    private var versionRow: some View {
+        HStack(spacing: 12) {
+            settingIcon("info.circle")
+            Text("Sobre o Mesa")
+                .foregroundStyle(Color.appTextPrimary)
+            Spacer()
+            Text("Version \(appVersion)")
+                .font(.subheadline)
+                .foregroundStyle(Color.appTextSecondary)
+        }
+        .padding(.vertical, 14)
+    }
+
+    private var storageRow: some View {
+        HStack(spacing: 12) {
+            settingIcon("externaldrive")
+            Text("Armazenamento")
+                .foregroundStyle(Color.appTextPrimary)
+            Spacer()
+            if store.recipes.count == 1 {
+                Text("1 recipe on this device")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.appTextSecondary)
+            } else {
+                Text("\(store.recipes.count) recipes on this device")
+                    .font(.subheadline)
+                    .foregroundStyle(Color.appTextSecondary)
+            }
         }
         .padding(.vertical, 14)
     }
@@ -196,11 +267,12 @@ struct SettingsView: View {
 
     private var appVersion: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
-        return "Versão \(version ?? "1.0")"
+        return version ?? "1.0"
     }
 }
 
 #Preview {
     SettingsView()
         .environmentObject(RecipeStore())
+        .environmentObject(AuthManager())
 }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ImportFromVideoView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @EnvironmentObject private var store: RecipeStore
 
     var onSaveRecipe: ((Recipe) -> Bool)?
@@ -110,10 +111,14 @@ struct ImportFromVideoView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(isLoading ? "Cancelar importação" : "Cancelar") {
+                    Button {
                         importTask?.cancel()
                         isLoading = false
                         dismiss()
+                    } label: {
+                        Text(isLoading
+                             ? AppLocalization.string("Cancelar importação", defaultValue: "Cancel import", locale: locale)
+                             : AppLocalization.string("Cancelar", defaultValue: "Cancel", locale: locale))
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -137,7 +142,11 @@ struct ImportFromVideoView: View {
         }
 
         isLoading = true
-        loadingStatusText = "Buscando o vídeo e analisando a receita..."
+        loadingStatusText = AppLocalization.string(
+            "import.loading",
+            defaultValue: "Fetching the video and analyzing the recipe...",
+            locale: locale
+        )
 
         importTask?.cancel()
         importTask = Task {
@@ -183,6 +192,7 @@ struct ImportFromVideoView: View {
 private struct RecipePreviewCard: View {
     let recipe: Recipe
     let onSave: (Recipe) -> Void
+    @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -197,7 +207,7 @@ private struct RecipePreviewCard: View {
 
             HStack(spacing: 16) {
                 Label(recipe.formattedTime, systemImage: "clock")
-                Label(recipe.formattedServings, systemImage: "person.2")
+                Label(recipe.formattedServings(locale: locale), systemImage: "person.2")
             }
             .font(.caption)
             .foregroundStyle(.secondary)

@@ -1,33 +1,133 @@
 # Mesa
 
-Aplicativo de receitas em SwiftUI com criação manual, persistência local em SwiftData e importação de receitas a partir de vídeos do YouTube usando IA.
+Mesa is a bilingual iOS recipe organizer built with SwiftUI and SwiftData. It lets users create and manage recipes locally, mark favorites, and turn public YouTube cooking videos into structured recipes with AI.
 
-## Arquitetura
+The project is designed as a small, zero-cost application. Its current services and architecture are intentionally kept within free tiers, without mandatory billing or automatic paid overages.
+
+## Project status
+
+Mesa is under active development. The main recipe experience, local persistence, AI-assisted YouTube import, localization, and the initial account authentication flow are working. Cloud recipe synchronization has not been implemented yet.
+
+## Features
+
+- Create, edit, and delete recipes.
+- Store recipes, ingredients, instructions, images, and favorites locally with SwiftData.
+- Import structured recipes from public YouTube videos through a protected backend.
+- Generate imported recipe content in either English or Brazilian Portuguese.
+- Search recipes and filter them by category.
+- Prevent duplicate imports from the same video.
+- Handle offline states, unavailable videos, cancelled imports, and exhausted AI quotas.
+- Disable AI import temporarily when the free quota is unavailable.
+- Switch between English and Brazilian Portuguese inside the app.
+- Switch between system, light, and dark appearance.
+- Create an account, confirm an email address, sign in, and restore an existing session with Supabase Auth.
+- Open authentication callbacks directly in the app through `mesa://auth-callback`.
+
+## Technology stack
+
+### iOS app
+
+- Swift
+- SwiftUI
+- SwiftData
+- String Catalogs (`Localizable.xcstrings`)
+- Supabase Swift SDK and Supabase Auth
+
+### Backend
+
+- Python 3.13
+- FastAPI
+- Pydantic
+- Google Gemini API
+- Vercel Functions
+
+## Architecture
 
 ```text
-App iOS (SwiftUI + SwiftData)
-        |
-        | HTTPS + X-API-Key
-        v
-Backend FastAPI (Vercel)
-        |
-        v
-Gemini API (processamento do vídeo)
+┌──────────────────────────────────────────┐
+│                Mesa iOS                  │
+│                                          │
+│  SwiftUI UI                              │
+│      │                                   │
+│      ├── SwiftData ── Local recipes      │
+│      │                                   │
+│      ├── Supabase Auth ── User sessions  │
+│      │                                   │
+│      └── HTTPS + X-API-Key               │
+└──────────────────┬───────────────────────┘
+                   │
+                   ▼
+┌──────────────────────────────────────────┐
+│          FastAPI on Vercel               │
+│  Validates requests and protects the     │
+│  Gemini API key                          │
+└──────────────────┬───────────────────────┘
+                   │
+                   ▼
+┌──────────────────────────────────────────┐
+│          Google Gemini API               │
+│  Analyzes the video and returns a        │
+│  structured recipe response              │
+└──────────────────────────────────────────┘
 ```
 
-- O SwiftData guarda receitas, ingredientes e instruções localmente no iPhone.
-- O backend protege a chave do Gemini: ela nunca fica dentro do app.
-- A `MESA_API_KEY` identifica as chamadas feitas pelo app ao backend.
-- O projeto deve permanecer nos planos gratuitos. Não habilite faturamento automático.
+Recipes currently remain on the device. Supabase is used only for authentication at this stage. Per-user cloud storage and synchronization are planned for a later milestone.
 
-## Configuração do backend
+## Repository structure
 
-1. Crie `backend/.env` a partir de `backend/.env.example`.
-2. Preencha `GEMINI_API_KEY`, `GEMINI_MODEL` e `MESA_API_KEY`.
-3. Na Vercel, configure as mesmas variáveis em **Settings > Environment Variables**.
-4. Nunca publique o arquivo `.env`.
+```text
+mesa/
+├── backend/                         # FastAPI endpoints and backend tests
+├── mesa/
+│   ├── Configuration/               # Local configuration templates
+│   ├── Localization/                # Explicit app-language helpers
+│   ├── Models/                      # SwiftData models and recipe store
+│   ├── Services/                    # Auth, Supabase, and AI import services
+│   ├── Theme/                       # Shared colors and visual tokens
+│   └── Views/                       # SwiftUI screens and components
+├── mesa.xcodeproj/                  # Xcode project
+├── requirements.txt                 # Python dependencies
+└── vercel.json                      # Vercel Function configuration
+```
 
-Para executar localmente:
+## Requirements
+
+- macOS with Xcode 26.2 or newer
+- iOS 26.2 simulator or device
+- Python 3.13 for local backend development
+- A free Supabase project
+- A Gemini API key with free-tier access
+- A Vercel account for the hosted backend, or a local FastAPI server
+
+## Getting started
+
+### 1. Clone and open the project
+
+```bash
+git clone <your-private-repository-url>
+cd mesa
+open mesa.xcodeproj
+```
+
+Xcode resolves the Supabase Swift package through Swift Package Manager.
+
+### 2. Configure the backend
+
+Create a local environment file from the provided example:
+
+```bash
+cp backend/.env.example backend/.env
+```
+
+Set the following values in `backend/.env`:
+
+```dotenv
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=your_supported_gemini_model
+MESA_API_KEY=a_long_random_app_to_backend_key
+```
+
+Install the dependencies and run FastAPI locally:
 
 ```bash
 python -m venv backend/.venv
@@ -36,49 +136,107 @@ pip install -r requirements.txt
 uvicorn backend.main:app --reload
 ```
 
-## Configuração do app iOS
+The backend exposes a public health endpoint at `/api/health` and protects recipe-import endpoints with the `X-API-Key` header.
 
-1. Copie `mesa/Configuration/BackendConfiguration.swift.example`.
-2. Renomeie a cópia para `BackendConfiguration.swift`.
-3. Informe a URL pública da Vercel e a mesma `MESA_API_KEY` usada no backend.
-4. Abra `mesa.xcodeproj` e execute o app pelo Xcode.
+For Vercel deployment, add the same three environment variables under **Project Settings → Environment Variables**. Do not commit `backend/.env`.
 
-O arquivo `BackendConfiguration.swift` real é ignorado pelo Git. O arquivo `.example` contém apenas valores fictícios e pode ser versionado.
+### 3. Configure the iOS backend client
 
-## O que já funciona
+Create the local Swift configuration file:
 
-- criação, edição e exclusão de receitas;
-- favoritos;
-- persistência local com SwiftData;
-- migração automática do antigo arquivo JSON;
-- importação de vídeos do YouTube pelo backend;
-- validação de links e prevenção de duplicatas;
-- tratamento de falta de internet, indisponibilidade e cota gratuita esgotada;
-- cancelamento da importação;
-- layout adaptável para cards, tags e detalhes;
-- estrutura preparada para localização em português e inglês.
+```bash
+cp mesa/Configuration/BackendConfiguration.swift.example \
+   mesa/Configuration/BackendConfiguration.swift
+```
 
-## Testes
+Update it with the deployed backend URL, or the URL of your local server, and the same `MESA_API_KEY` configured on the backend.
 
-Backend:
+### 4. Configure Supabase
+
+Create the local Supabase configuration file:
+
+```bash
+cp mesa/Configuration/SupabaseConfiguration.swift.example \
+   mesa/Configuration/SupabaseConfiguration.swift
+```
+
+In the Supabase dashboard, open the project's **Connect** panel and copy:
+
+- Project URL
+- Publishable key
+
+Add those values to `SupabaseConfiguration.swift`. Never place a `service_role` key or any `sb_secret_...` key inside the iOS app.
+
+Then open **Authentication → URL Configuration** in Supabase and configure:
+
+```text
+Site URL:      mesa://auth-callback
+Redirect URL:  mesa://auth-callback
+```
+
+This allows confirmation emails and future authentication flows to return to the installed app.
+
+### 5. Run Mesa
+
+Select an iOS simulator or connected device in Xcode and run the `mesa` scheme with `⌘R`.
+
+## Testing
+
+Run the backend test suite:
 
 ```bash
 python -m unittest backend/test_main.py
 ```
 
-App:
+Build the iOS project from the command line:
 
 ```bash
-xcodebuild -project mesa.xcodeproj -scheme mesa -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
+xcodebuild \
+  -project mesa.xcodeproj \
+  -scheme mesa \
+  -sdk iphonesimulator \
+  CODE_SIGNING_ALLOWED=NO \
+  build
 ```
 
-## Segurança
+## Localization
 
-- Nunca coloque `GEMINI_API_KEY` no código Swift.
-- Nunca envie `.env`, `.vercel` ou `BackendConfiguration.swift` para um repositório.
-- Uma chave incluída em um app distribuído pode ser extraída. A `MESA_API_KEY` reduz acessos acidentais, mas não substitui autenticação de usuários em um produto público.
-- Este projeto é destinado a poucas pessoas; se o público crescer, a autenticação deverá ser reavaliada.
+Mesa currently supports:
 
-## Limites gratuitos
+- English (`en`)
+- Brazilian Portuguese (`pt-BR`)
 
-A importação depende das cotas gratuitas atuais da Vercel e do Gemini. Quando a cota do Gemini termina, o app desabilita novas importações e informa que é necessário aguardar a renovação do ciclo. Antes de trocar serviços ou planos, confirme que não existe cobrança obrigatória.
+UI copy is stored in `mesa/Localizable.xcstrings`. The selected language is applied inside the app instead of relying only on the device language. AI-imported recipes also use the selected app language as their output language.
+
+New user-facing text, validation messages, and errors should always be added in both languages.
+
+## Security notes
+
+- `GEMINI_API_KEY` must exist only in the backend environment.
+- `MESA_API_KEY` must never be committed, even though a value distributed inside an iOS app can ultimately be extracted.
+- The Supabase publishable key is designed for client applications. Database security must still be enforced with Row Level Security before cloud recipe data is introduced.
+- Never use Supabase `service_role` or secret keys in the iOS target.
+- `.env`, `.vercel`, `BackendConfiguration.swift`, and `SupabaseConfiguration.swift` are ignored by Git.
+- Review staged files before every push to avoid publishing local credentials.
+
+## Free-tier constraint
+
+Every dependency, hosted service, and product decision in Mesa must remain usable without monetary cost. Do not enable mandatory billing, automatic paid overages, or paid-only infrastructure.
+
+Current AI imports depend on the free quotas offered by Vercel and Gemini. When Gemini's quota is exhausted, Mesa reports the condition and temporarily disables new imports until service becomes available again. Supabase free projects may also pause after a period of low activity and can be resumed from the dashboard.
+
+Pricing and quota behavior can change, so they should be verified before replacing or adding any external service.
+
+## Roadmap
+
+- Account details and sign-out controls
+- Password recovery
+- Per-user recipe synchronization with Supabase
+- Row Level Security policies for cloud recipe data
+- Conflict handling between local and cloud changes
+- Additional accessibility and localization review
+- Broader automated test coverage
+
+## License
+
+This is currently a private project. No public license has been granted.

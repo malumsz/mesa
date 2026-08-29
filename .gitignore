@@ -13,6 +13,7 @@ __pycache__/
 .env.*
 !.env.example
 mesa/Configuration/BackendConfiguration.swift
+mesa/Configuration/SupabaseConfiguration.swift
 
 # macOS
 .DS_Store

@@ -1,5 +1,6 @@
 import os
 import json
+from typing import Literal
 from urllib.parse import urlparse, parse_qs
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from pydantic import BaseModel, Field
@@ -85,6 +86,7 @@ class ParseRecipeRequest(BaseModel):
 
 class ImportRecipeRequest(BaseModel):
     url: str
+    language: Literal["pt-BR", "en"] = "pt-BR"
 
 
 class RecipeResponse(BaseModel):
@@ -103,8 +105,16 @@ Instruções:
 3. Ordene as instruções numerando cada passo ('number' e 'text').
 4. 'prep_time_minutes' e 'servings' devem ser números inteiros.
 5. Quando tempo ou rendimento não forem informados, estime valores razoáveis.
-6. Responda em português do Brasil.
 """
+
+
+def recipe_extraction_prompt(language: str) -> str:
+    if language == "en":
+        language_instruction = "Write every recipe field in English."
+    else:
+        language_instruction = "Escreva todos os campos da receita em português do Brasil."
+
+    return f"{RECIPE_EXTRACTION_PROMPT}\n6. {language_instruction}"
 
 
 def recipe_response_from_gemini(response) -> RecipeResponse:
@@ -221,7 +231,7 @@ def parse_recipe(request: ParseRecipeRequest):
             detail="A transcrição enviada está vazia."
         )
 
-    prompt = f"{RECIPE_EXTRACTION_PROMPT}\n\nTranscrição do vídeo:\n{clean_transcript[:25000]}"
+    prompt = f"{recipe_extraction_prompt('pt-BR')}\n\nTranscrição do vídeo:\n{clean_transcript[:25000]}"
 
     try:
         model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
@@ -268,7 +278,7 @@ def import_recipe(request: ImportRecipeRequest):
                     types.Part(
                         file_data=types.FileData(file_uri=request.url.strip())
                     ),
-                    types.Part(text=RECIPE_EXTRACTION_PROMPT),
+                    types.Part(text=recipe_extraction_prompt(request.language)),
                 ]
             ),
             config=types.GenerateContentConfig(

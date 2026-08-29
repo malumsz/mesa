@@ -3,6 +3,7 @@ import SwiftUI
 struct RecipeCardView: View {
 
     let recipe: Recipe
+    @Environment(\.locale) private var locale
 
     var body: some View {
 
@@ -64,7 +65,7 @@ struct RecipeCardView: View {
 
             MetaBadge(
                 icon: "fork.knife",
-                text: recipe.formattedServings
+                text: recipe.formattedServings(locale: locale)
             )
         }
     }

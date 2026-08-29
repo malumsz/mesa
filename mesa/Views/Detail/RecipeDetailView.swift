@@ -1,14 +1,23 @@
 import SwiftUI
 
-enum RecipeDetailSegment: String, CaseIterable {
-    case ingredients = "Ingredients"
-    case instructions = "Instructions"
+enum RecipeDetailSegment: CaseIterable {
+    case ingredients
+    case instructions
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .ingredients: "Ingredients"
+        case .instructions: "Instructions"
+        }
+    }
 }
 
 struct RecipeDetailView: View {
 
     @EnvironmentObject private var store: RecipeStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     let recipeID: UUID
 
@@ -152,6 +161,7 @@ struct RecipeDetailView: View {
         }
         .sheet(isPresented: $showEditPlaceholder) {
             EditRecipeView(recipe: recipe)
+                .environment(\.locale, Locale(identifier: appLanguage))
         }
     }
 
@@ -344,7 +354,7 @@ struct RecipeDetailView: View {
 
             Image(systemName: "fork.knife")
 
-            Text("\(servings) serving\(servings == 1 ? "" : "s")")
+            Text(localizedServingCount)
                 .frame(width: 72, alignment: .leading)
                 .foregroundStyle(Color.appTextSecondary)
                 .contentTransition(.numericText())
@@ -381,6 +391,14 @@ struct RecipeDetailView: View {
                 )
         )
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var localizedServingCount: String {
+        if servings == 1 {
+            return AppLocalization.string("servings.one", defaultValue: "1 serving", locale: locale)
+        }
+        let format = AppLocalization.string("servings.other", defaultValue: "%lld servings", locale: locale)
+        return String(format: format, locale: locale, Int64(servings))
     }
 
     private func stepperButton(
@@ -436,7 +454,7 @@ struct RecipeDetailView: View {
                             )
                     }
 
-                    Text(segment.rawValue)
+                    Text(segment.title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(
                             selectedSegment == segment

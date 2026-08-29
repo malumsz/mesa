@@ -82,8 +82,20 @@ final class Recipe {
         return "\(prepTimeMinutes)m"
     }
 
-    var formattedServings: String {
-        servings == 1 ? "1 porção" : "\(servings) porções"
+    func formattedServings(locale: Locale) -> String {
+        if servings == 1 {
+            return AppLocalization.string(
+                "servings.one",
+                defaultValue: "1 serving",
+                locale: locale
+            )
+        }
+        let format = AppLocalization.string(
+            "servings.other",
+            defaultValue: "%lld servings",
+            locale: locale
+        )
+        return String(format: format, locale: locale, Int64(servings))
     }
 }
 
@@ -175,6 +187,7 @@ struct ParseRecipeRequest: Encodable {
 
 struct ImportRecipeRequest: Encodable {
     let url: String
+    let language: String
 }
 
 struct RecipeImportResponse: Decodable {

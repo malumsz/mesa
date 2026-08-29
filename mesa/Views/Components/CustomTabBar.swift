@@ -77,9 +77,9 @@ struct CustomTabBar: View {
 
     private func accessibilityTitle(for tab: AppTab) -> String {
         switch tab {
-        case .recipes: "Receitas"
-        case .favorites: "Favoritos"
-        case .settings: "Configurações"
+        case .recipes: AppLocalization.string("tab.recipes", defaultValue: "Recipes")
+        case .favorites: AppLocalization.string("tab.favorites", defaultValue: "Favorites")
+        case .settings: AppLocalization.string("tab.settings", defaultValue: "Settings")
         }
     }
 }

@@ -1,0 +1,8 @@
+import Foundation
+
+/// Copie este arquivo como `SupabaseConfiguration.swift` e preencha os valores
+/// exibidos no painel Connect do seu projeto Supabase.
+enum SupabaseConfiguration {
+    static let projectURL = URL(string: "YOUR_SUPABASE_PROJECT_URL")!
+    static let publishableKey = "YOUR_SUPABASE_PUBLISHABLE_KEY"
+}

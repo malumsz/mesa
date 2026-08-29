@@ -5,7 +5,7 @@ struct CategoryChip: View {
     let isSelected: Bool
 
     var body: some View {
-        Text(title)
+        Text(LocalizedStringKey(title))
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(isSelected ? Color.appOnAccent : Color.appTextPrimary)
             .padding(.horizontal, 18)

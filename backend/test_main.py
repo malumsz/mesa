@@ -105,7 +105,7 @@ class RecipeImportAPITests(unittest.TestCase):
             response = self.client.post(
                 "/api/import-recipe",
                 headers=self.headers,
-                json={"url": "https://youtu.be/abcdefghijk"},
+                json={"url": "https://youtu.be/abcdefghijk", "language": "en"},
             )
 
         self.assertEqual(response.status_code, 200)
@@ -115,6 +115,16 @@ class RecipeImportAPITests(unittest.TestCase):
             contents.parts[0].file_data.file_uri,
             "https://youtu.be/abcdefghijk",
         )
+        self.assertIn("in English", contents.parts[1].text)
+
+    def test_unsupported_recipe_language_is_rejected(self):
+        response = self.client.post(
+            "/api/import-recipe",
+            headers=self.headers,
+            json={"url": "https://youtu.be/abcdefghijk", "language": "es"},
+        )
+
+        self.assertEqual(response.status_code, 422)
 
     def test_quota_exhaustion_returns_429(self):
         mock_client = unittest.mock.Mock()

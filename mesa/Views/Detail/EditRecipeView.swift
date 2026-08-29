@@ -4,6 +4,7 @@ import PhotosUI
 struct EditRecipeView: View {
     @EnvironmentObject private var store: RecipeStore
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     /// Receita sendo editada. `nil` significa que estamos criando uma receita nova.
     let existingRecipe: Recipe?
@@ -269,7 +270,9 @@ struct EditRecipeView: View {
                     Text("Instructions")
                 }
             }
-            .navigationTitle(isNewRecipe ? "New Recipe" : "Edit Recipe")
+            .navigationTitle(isNewRecipe
+                             ? AppLocalization.string("New Recipe", defaultValue: "New Recipe", locale: locale)
+                             : AppLocalization.string("Edit Recipe", defaultValue: "Edit Recipe", locale: locale))
             .navigationBarTitleDisplayMode(.inline)
             .onChange(of: selectedPhotoItem) { newItem in
                 Task {
@@ -283,13 +286,19 @@ struct EditRecipeView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
+                    Button {
                         dismiss()
+                    } label: {
+                        Text(AppLocalization.string("Cancel", defaultValue: "Cancel", locale: locale))
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isNewRecipe ? "Add" : "Save") {
+                    Button {
                         saveChanges()
+                    } label: {
+                        Text(isNewRecipe
+                             ? AppLocalization.string("Add", defaultValue: "Add", locale: locale)
+                             : AppLocalization.string("Save", defaultValue: "Save", locale: locale))
                     }
                     .bold()
                     .disabled(title.trimmed().isEmpty)

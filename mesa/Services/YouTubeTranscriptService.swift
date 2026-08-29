@@ -12,19 +12,19 @@ enum RecipeImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .invalidYouTubeURL:
-            return String(localized: "import.error.invalid_url", defaultValue: "Insira um link válido de vídeo do YouTube.")
+            return AppLocalization.string("import.error.invalid_url", defaultValue: "Enter a valid YouTube video link.")
         case .duplicateRecipe:
-            return String(localized: "import.error.duplicate", defaultValue: "Uma receita desse vídeo já está salva na sua coleção.")
+            return AppLocalization.string("import.error.duplicate", defaultValue: "A recipe from this video is already saved in your collection.")
         case .quotaExhausted:
-            return String(localized: "import.error.quota", defaultValue: "O limite gratuito de importações foi atingido. Tente novamente mais tarde.")
+            return AppLocalization.string("import.error.quota", defaultValue: "The free import limit has been reached. Try again later.")
         case .noConnection:
-            return String(localized: "import.error.no_connection", defaultValue: "Não foi possível conectar. Verifique sua internet e tente novamente.")
+            return AppLocalization.string("import.error.no_connection", defaultValue: "Unable to connect. Check your internet connection and try again.")
         case .serviceUnavailable:
-            return String(localized: "import.error.unavailable", defaultValue: "A importação está temporariamente indisponível. Tente novamente em alguns minutos.")
+            return AppLocalization.string("import.error.unavailable", defaultValue: "Import is temporarily unavailable. Try again in a few minutes.")
         case .invalidResponse:
-            return String(localized: "import.error.invalid_response", defaultValue: "Não foi possível interpretar a receita retornada.")
+            return AppLocalization.string("import.error.invalid_response", defaultValue: "The returned recipe could not be interpreted.")
         case .server:
-            return String(localized: "import.error.generic", defaultValue: "Não foi possível importar essa receita.")
+            return AppLocalization.string("import.error.generic", defaultValue: "This recipe could not be imported.")
         }
     }
 }
@@ -112,7 +112,12 @@ final class YouTubeTranscriptService {
         guard Self.isValidYouTubeURL(cleanURL) else {
             throw RecipeImportError.invalidYouTubeURL
         }
-        request.httpBody = try JSONEncoder().encode(ImportRecipeRequest(url: cleanURL))
+        request.httpBody = try JSONEncoder().encode(
+            ImportRecipeRequest(
+                url: cleanURL,
+                language: AppLocalization.locale.identifier == "en" ? "en" : "pt-BR"
+            )
+        )
 
         let data: Data
         let response: URLResponse

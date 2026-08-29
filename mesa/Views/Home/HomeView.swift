@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
 
     @EnvironmentObject private var store: RecipeStore
+    @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     @State private var searchText: String = ""
     @State private var selectedCategory: String = "See All"
@@ -65,12 +66,14 @@ struct HomeView: View {
 
             .sheet(isPresented: $showingAddRecipe) {
                 EditRecipeView()
+                    .environment(\.locale, Locale(identifier: appLanguage))
             }
 
             .sheet(isPresented: $showingImportFromVideo) {
                 ImportFromVideoView { newRecipe in
                     store.add(newRecipe)
                 }
+                .environment(\.locale, Locale(identifier: appLanguage))
             }
 
             .confirmationDialog(
