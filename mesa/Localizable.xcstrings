@@ -701,18 +701,18 @@
         }
       }
     },
-    "Cole o link do YouTube" : {
+    "Cole o link do YouTube ou TikTok" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paste the YouTube link"
+            "value" : "Paste the YouTube or TikTok link"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cole o link do YouTube"
+            "value" : "Cole o link do YouTube ou TikTok"
           }
         }
       }
@@ -1503,13 +1503,64 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a valid YouTube video link."
+            "value" : "Enter a valid YouTube or TikTok video link."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insira um link válido de vídeo do YouTube."
+            "value" : "Insira um link válido de vídeo do YouTube ou TikTok."
+          }
+        }
+      }
+    },
+    "import.error.video_too_large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TikTok videos must be no larger than 100 MB."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os vídeos do TikTok devem ter no máximo 100 MB."
+          }
+        }
+      }
+    },
+    "import.error.video_too_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TikTok videos must be no longer than 3 minutes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os vídeos do TikTok devem ter no máximo 3 minutos."
+          }
+        }
+      }
+    },
+    "import.error.video_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This TikTok video could not be accessed. Make sure it is public and try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível acessar esse vídeo do TikTok. Confira se ele é público e tente novamente."
           }
         }
       }
@@ -1678,18 +1729,18 @@
         }
       }
     },
-    "Insira uma URL de vídeo do YouTube para importar os ingredientes e o modo de preparo." : {
+    "Insira uma URL de vídeo do YouTube ou TikTok para importar os ingredientes e o modo de preparo." : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a YouTube video URL to import the ingredients and instructions."
+            "value" : "Enter a YouTube or TikTok video URL to import the ingredients and instructions."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insira uma URL de vídeo do YouTube para importar os ingredientes e o modo de preparo."
+            "value" : "Insira uma URL de vídeo do YouTube ou TikTok para importar os ingredientes e o modo de preparo."
           }
         }
       }

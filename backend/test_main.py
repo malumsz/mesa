@@ -1,3 +1,4 @@
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -55,6 +56,91 @@ class RecipeImportAPITests(unittest.TestCase):
         for url, expected_id in cases.items():
             with self.subTest(url=url):
                 self.assertEqual(main.extract_video_id(url), expected_id)
+
+    def test_supported_tiktok_url_formats(self):
+        valid_urls = [
+            "https://www.tiktok.com/@mesa/video/1234567890123456789",
+            "https://vm.tiktok.com/ZMexample/",
+            "https://vt.tiktok.com/ZSexample/",
+        ]
+
+        for url in valid_urls:
+            with self.subTest(url=url):
+                self.assertTrue(main.is_tiktok_url(url))
+
+        self.assertFalse(main.is_tiktok_url("http://vm.tiktok.com/ZMexample/"))
+        self.assertFalse(main.is_tiktok_url("https://tiktok.example.com/video/123"))
+
+    def test_tiktok_oembed_metadata_uses_title_as_description(self):
+        response = unittest.mock.MagicMock()
+        response.length = None
+        response.read.return_value = json.dumps({
+            "title": "Recipe title and exact ingredient amounts"
+        }).encode()
+        response.__enter__.return_value = response
+
+        with patch.object(main, "urlopen", return_value=response):
+            title, description = main.fetch_tiktok_metadata(
+                "https://www.tiktok.com/@mesa/video/1234567890123456789"
+            )
+
+        self.assertEqual(title, "Recipe title and exact ingredient amounts")
+        self.assertEqual(description, title)
+
+    def test_apify_source_includes_description_and_duration(self):
+        response = unittest.mock.MagicMock()
+        response.read.return_value = json.dumps([{
+            "videoDownloadNoWatermarkUrl": "https://v16m.tiktokcdn-us.com/video.mp4",
+            "description": "2 eggs, 100 g flour and 1 cup milk",
+            "videoDurationMs": 60_000,
+        }]).encode()
+        response.__enter__.return_value = response
+
+        with (
+            patch.dict(os.environ, {"APIFY_API_TOKEN": "test-token"}, clear=False),
+            patch.object(main, "urlopen", return_value=response),
+        ):
+            source = main.fetch_apify_tiktok_source(
+                "https://www.tiktok.com/@mesa/video/1234567890123456789"
+            )
+
+        self.assertEqual(source.duration_seconds, 60)
+        self.assertEqual(source.description, "2 eggs, 100 g flour and 1 cup milk")
+        self.assertEqual(source.title, source.description)
+
+    def test_apify_rejects_video_longer_than_three_minutes(self):
+        response = unittest.mock.MagicMock()
+        response.read.return_value = json.dumps([{
+            "videoDownloadUrl": "https://v16m.tiktokcdn.com/video.mp4",
+            "videoDurationMs": 181_000,
+        }]).encode()
+        response.__enter__.return_value = response
+
+        with (
+            patch.dict(os.environ, {"APIFY_API_TOKEN": "test-token"}, clear=False),
+            patch.object(main, "urlopen", return_value=response),
+        ):
+            with self.assertRaises(main.TikTokVideoTooLongError):
+                main.fetch_apify_tiktok_source(
+                    "https://www.tiktok.com/@mesa/video/1234567890123456789"
+                )
+
+    def test_apify_rejects_untrusted_download_host(self):
+        response = unittest.mock.MagicMock()
+        response.read.return_value = json.dumps([{
+            "videoDownloadUrl": "https://malicious.example/video.mp4",
+            "videoDurationMs": 60_000,
+        }]).encode()
+        response.__enter__.return_value = response
+
+        with (
+            patch.dict(os.environ, {"APIFY_API_TOKEN": "test-token"}, clear=False),
+            patch.object(main, "urlopen", return_value=response),
+        ):
+            with self.assertRaises(main.TikTokProviderUnavailableError):
+                main.fetch_apify_tiktok_source(
+                    "https://www.tiktok.com/@mesa/video/1234567890123456789"
+                )
 
     def test_invalid_youtube_url_is_rejected(self):
         response = self.client.post(
@@ -124,6 +210,88 @@ class RecipeImportAPITests(unittest.TestCase):
             "https://youtu.be/abcdefghijk",
         )
         self.assertIn("in English", contents.parts[1].text)
+
+    def test_tiktok_import_uses_file_pipeline(self):
+        recipe = main.RecipeResponse(
+            recipes=[
+                main.RecipeDTO(
+                    title="TikTok recipe",
+                    summary="Imported from a public video.",
+                    tags=["Quick"],
+                    prep_time_minutes=15,
+                    servings=2,
+                    ingredients=[],
+                    instructions=[],
+                )
+            ]
+        )
+        mock_client = unittest.mock.Mock()
+
+        with (
+            patch.object(main, "get_gemini_client", return_value=mock_client),
+            patch.object(main, "analyze_tiktok_recipe", return_value=recipe) as analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe",
+                headers=self.headers,
+                json={
+                    "url": "https://www.tiktok.com/@mesa/video/1234567890123456789",
+                    "language": "en",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        analyzer.assert_called_once_with(
+            "https://www.tiktok.com/@mesa/video/1234567890123456789",
+            "en",
+            mock_client,
+        )
+
+    def test_tiktok_duration_limit_returns_422(self):
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "analyze_tiktok_recipe", side_effect=main.TikTokVideoTooLongError),
+        ):
+            response = self.client.post(
+                "/api/import-recipe",
+                headers=self.headers,
+                json={"url": "https://vm.tiktok.com/ZMexample/"},
+            )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("3 minutos", response.json()["detail"])
+
+    def test_tiktok_file_size_limit_returns_413(self):
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "analyze_tiktok_recipe", side_effect=main.TikTokVideoTooLargeError),
+        ):
+            response = self.client.post(
+                "/api/import-recipe",
+                headers=self.headers,
+                json={"url": "https://vt.tiktok.com/ZSexample/"},
+            )
+
+        self.assertEqual(response.status_code, 413)
+        self.assertIn("100 MB", response.json()["detail"])
+
+    def test_apify_quota_exhaustion_returns_429(self):
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(
+                main,
+                "analyze_tiktok_recipe",
+                side_effect=main.TikTokProviderQuotaError,
+            ),
+        ):
+            response = self.client.post(
+                "/api/import-recipe",
+                headers=self.headers,
+                json={"url": "https://vm.tiktok.com/ZMexample/"},
+            )
+
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("TikTok", response.json()["detail"])
 
     def test_unsupported_recipe_language_is_rejected(self):
         response = self.client.post(

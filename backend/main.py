@@ -1,7 +1,15 @@
 import os
 import json
+import mimetypes
+import tempfile
+import time
+from contextlib import contextmanager
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
-from urllib.parse import urlparse, parse_qs
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode, urlparse, parse_qs
+from urllib.request import Request, urlopen
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
@@ -12,7 +20,16 @@ from google.genai import types
 
 app = FastAPI(
     title="Recipe Import API",
-    version="1.2.0"
+    version="1.3.0"
+)
+
+MAX_TIKTOK_DURATION_SECONDS = 3 * 60
+MAX_TIKTOK_FILE_BYTES = 100 * 1024 * 1024
+GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS = 45
+APIFY_TIKTOK_ACTOR = "happy_b~tiktok-video-scraper"
+APIFY_RESPONSE_MAX_BYTES = 1024 * 1024
+TIKTOK_MEDIA_HOST_SUFFIXES = (
+    ".tiktokcdn.com", ".tiktokcdn-us.com", ".tiktokv.com", ".byteoversea.com",
 )
 
 def get_gemini_client() -> genai.Client:
@@ -162,6 +179,237 @@ def extract_video_id(url: str) -> str | None:
             return video_id
 
     return None
+
+
+def is_tiktok_url(url: str) -> bool:
+    """Aceita somente links HTTPS pertencentes ao TikTok."""
+    try:
+        parsed = urlparse(url.strip())
+    except Exception:
+        return False
+
+    host = (parsed.hostname or "").lower()
+    valid_hosts = {
+        "tiktok.com", "www.tiktok.com", "m.tiktok.com",
+        "vm.tiktok.com", "vt.tiktok.com",
+    }
+    return parsed.scheme == "https" and host in valid_hosts and bool(parsed.path.strip("/"))
+
+
+class TikTokVideoTooLongError(Exception):
+    pass
+
+
+class TikTokVideoTooLargeError(Exception):
+    pass
+
+
+class TikTokProviderQuotaError(Exception):
+    pass
+
+
+class TikTokProviderUnavailableError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class TikTokSource:
+    media_url: str
+    title: str
+    description: str
+    duration_seconds: float | None
+
+
+@dataclass(frozen=True)
+class TikTokMedia:
+    path: Path
+    title: str
+    description: str
+
+
+def fetch_tiktok_metadata(url: str) -> tuple[str, str]:
+    """Obtém título/descrição pelo oEmbed público oficial do TikTok."""
+    endpoint = "https://www.tiktok.com/oembed?" + urlencode({"url": url})
+    request = Request(endpoint, headers={"User-Agent": "Mesa/1.0"})
+    try:
+        with urlopen(request, timeout=10) as response:
+            if response.length and response.length > 256 * 1024:
+                return "", ""
+            payload = json.loads(response.read(256 * 1024))
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError):
+        return "", ""
+
+    return str(payload.get("title") or ""), str(payload.get("title") or "")
+
+
+def _is_trusted_tiktok_media_url(url: str) -> bool:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return parsed.scheme == "https" and any(
+        host == suffix[1:] or host.endswith(suffix)
+        for suffix in TIKTOK_MEDIA_HOST_SUFFIXES
+    )
+
+
+def fetch_apify_tiktok_source(url: str) -> TikTokSource:
+    """Executa o ator da Apify e devolve os dados necessários para o download."""
+    token = os.getenv("APIFY_API_TOKEN")
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="O importador do TikTok ainda não foi configurado.",
+        )
+
+    endpoint = (
+        f"https://api.apify.com/v2/acts/{APIFY_TIKTOK_ACTOR}/"
+        "run-sync-get-dataset-items?timeout=35&memory=256"
+    )
+    request = Request(
+        endpoint,
+        data=json.dumps({"videoUrls": [url]}).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "Mesa/1.0",
+        },
+        method="POST",
+    )
+
+    try:
+        with urlopen(request, timeout=40) as response:
+            raw_payload = response.read(APIFY_RESPONSE_MAX_BYTES + 1)
+    except HTTPError as error:
+        if error.code in {402, 429}:
+            raise TikTokProviderQuotaError from error
+        raise TikTokProviderUnavailableError from error
+    except (URLError, TimeoutError) as error:
+        raise TikTokProviderUnavailableError from error
+
+    if len(raw_payload) > APIFY_RESPONSE_MAX_BYTES:
+        raise TikTokProviderUnavailableError
+
+    try:
+        payload = json.loads(raw_payload)
+        item = payload[0]
+    except (json.JSONDecodeError, IndexError, KeyError, TypeError) as error:
+        raise TikTokProviderUnavailableError from error
+
+    duration_ms = item.get("videoDurationMs")
+    duration_seconds = float(duration_ms) / 1000 if duration_ms is not None else None
+    if duration_seconds and duration_seconds > MAX_TIKTOK_DURATION_SECONDS:
+        raise TikTokVideoTooLongError
+
+    media_url = next(
+        (str(item.get(field)) for field in (
+            "videoDownloadNoWatermarkUrl", "videoDownloadUrl", "videoPlayUrl",
+        ) if item.get(field)),
+        "",
+    )
+    if not _is_trusted_tiktok_media_url(media_url):
+        raise TikTokProviderUnavailableError
+
+    description = str(item.get("description") or "")
+    return TikTokSource(
+        media_url=media_url,
+        title=str(item.get("title") or description),
+        description=description,
+        duration_seconds=duration_seconds,
+    )
+
+
+@contextmanager
+def downloaded_tiktok_video(url: str):
+    """Baixa um único vídeo público e remove o arquivo ao finalizar."""
+    with tempfile.TemporaryDirectory(prefix="mesa-tiktok-") as directory:
+        source = fetch_apify_tiktok_source(url)
+        oembed_title, oembed_description = fetch_tiktok_metadata(url)
+        video_path = Path(directory) / "video.mp4"
+        request = Request(source.media_url, headers={"User-Agent": "Mesa/1.0"})
+        try:
+            with urlopen(request, timeout=25) as response:
+                content_length = response.headers.get("Content-Length")
+                if content_length and int(content_length) > MAX_TIKTOK_FILE_BYTES:
+                    raise TikTokVideoTooLargeError
+
+                downloaded_bytes = 0
+                with video_path.open("wb") as video_file:
+                    while chunk := response.read(1024 * 1024):
+                        downloaded_bytes += len(chunk)
+                        if downloaded_bytes > MAX_TIKTOK_FILE_BYTES:
+                            raise TikTokVideoTooLargeError
+                        video_file.write(chunk)
+        except TikTokVideoTooLargeError:
+            raise
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+            raise TikTokProviderUnavailableError from error
+
+        if not video_path.exists() or video_path.stat().st_size == 0:
+            raise TikTokProviderUnavailableError
+
+        title = source.title or oembed_title
+        description = source.description or oembed_description
+        yield TikTokMedia(path=video_path, title=title, description=description)
+
+
+def analyze_tiktok_recipe(
+    url: str,
+    language: str,
+    gemini_client: genai.Client,
+) -> RecipeResponse:
+    """Extrai, analisa e apaga o arquivo remoto do Gemini ao terminar."""
+    uploaded_file = None
+    try:
+        with downloaded_tiktok_video(url) as media:
+            mime_type = mimetypes.guess_type(media.path.name)[0] or "video/mp4"
+            uploaded_file = gemini_client.files.upload(
+                file=media.path,
+                config={"mime_type": mime_type},
+            )
+
+            deadline = time.monotonic() + GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS
+            while uploaded_file.state == types.FileState.PROCESSING:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("O Gemini demorou demais para processar o vídeo.")
+                time.sleep(1)
+                uploaded_file = gemini_client.files.get(name=uploaded_file.name)
+
+            if uploaded_file.state == types.FileState.FAILED:
+                raise ValueError("O Gemini não conseguiu processar o vídeo.")
+
+            response = gemini_client.models.generate_content(
+                model=os.getenv("GEMINI_MODEL", "gemini-3.6-flash"),
+                contents=types.Content(
+                    parts=[
+                        types.Part.from_uri(
+                            file_uri=uploaded_file.uri,
+                            mime_type=uploaded_file.mime_type or mime_type,
+                            media_resolution=types.PartMediaResolutionLevel.MEDIA_RESOLUTION_HIGH,
+                        ),
+                        types.Part(
+                            text=(
+                                recipe_extraction_prompt(language)
+                                + "\n\nUse the TikTok title and description as an additional source. "
+                                "They may contain exact ingredients or measurements that are not spoken aloud. "
+                                "Reconcile them with the video and do not invent missing information."
+                                f"\nTikTok title: {media.title or '(not provided)'}"
+                                f"\nTikTok description: {media.description or '(not provided)'}"
+                            )
+                        ),
+                    ]
+                ),
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=RecipeResponse,
+                    temperature=0.1,
+                ),
+            )
+            return recipe_response_from_gemini(response)
+    finally:
+        if uploaded_file is not None and uploaded_file.name:
+            try:
+                gemini_client.files.delete(name=uploaded_file.name)
+            except Exception as error:
+                print("[TikTok File Cleanup Error]:", str(error))
 
 
 # --- Endpoints ---
@@ -325,19 +573,25 @@ def parse_recipe(request: ParseRecipeRequest):
     dependencies=[Depends(require_api_key)],
 )
 def import_recipe(request: ImportRecipeRequest):
-    """Envia um vídeo público do YouTube diretamente para análise do Gemini."""
-    if not extract_video_id(request.url):
-        raise HTTPException(status_code=400, detail="URL do YouTube inválida.")
+    """Analisa um vídeo público do YouTube ou TikTok."""
+    clean_url = request.url.strip()
+    is_youtube = extract_video_id(clean_url) is not None
+    is_tiktok = is_tiktok_url(clean_url)
+    if not is_youtube and not is_tiktok:
+        raise HTTPException(status_code=400, detail="URL de vídeo inválida.")
 
     try:
-        model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
         gemini_client = get_gemini_client()
+        if is_tiktok:
+            return analyze_tiktok_recipe(clean_url, request.language, gemini_client)
+
+        model_name = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
         response = gemini_client.models.generate_content(
             model=model_name,
             contents=types.Content(
                 parts=[
                     types.Part(
-                        file_data=types.FileData(file_uri=request.url.strip())
+                        file_data=types.FileData(file_uri=clean_url)
                     ),
                     types.Part(text=recipe_extraction_prompt(request.language)),
                 ]
@@ -349,6 +603,33 @@ def import_recipe(request: ImportRecipeRequest):
             ),
         )
         return recipe_response_from_gemini(response)
+    except TikTokVideoTooLongError as error:
+        raise HTTPException(
+            status_code=422,
+            detail="O vídeo do TikTok deve ter no máximo 3 minutos.",
+        ) from error
+    except TikTokVideoTooLargeError as error:
+        raise HTTPException(
+            status_code=413,
+            detail="O vídeo do TikTok deve ter no máximo 100 MB.",
+        ) from error
+    except TikTokProviderQuotaError as error:
+        raise HTTPException(
+            status_code=429,
+            detail=(
+                "A cota gratuita de importações do TikTok foi atingida. "
+                "Tente novamente após a renovação da cota."
+            ),
+        ) from error
+    except TikTokProviderUnavailableError as error:
+        print("[TikTok Extraction Error]:", str(error))
+        raise HTTPException(
+            status_code=502,
+            detail=(
+                "Não foi possível acessar este vídeo do TikTok. "
+                "Confira se ele é público e tente novamente."
+            ),
+        ) from error
     except HTTPException:
         raise
     except genai_errors.ClientError as error:

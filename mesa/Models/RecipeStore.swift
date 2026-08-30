@@ -268,12 +268,12 @@ final class RecipeStore: ObservableObject {
 
     /// Compara o identificador do vídeo, mesmo quando os formatos dos links são diferentes.
     func containsImportedRecipe(from sourceURL: String) -> Bool {
-        guard let candidateID = Self.youtubeVideoID(from: sourceURL) else {
+        guard let candidateID = Self.videoIdentity(from: sourceURL) else {
             return false
         }
 
         return recipes.contains { recipe in
-            Self.youtubeVideoID(from: recipe.source) == candidateID
+            Self.videoIdentity(from: recipe.source) == candidateID
         }
     }
 
@@ -362,6 +362,29 @@ final class RecipeStore: ObservableObject {
         }
 
         return nil
+    }
+
+    private static func videoIdentity(from value: String) -> String? {
+        let cleanValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let youtubeID = youtubeVideoID(from: cleanValue) {
+            return "youtube:\(youtubeID)"
+        }
+
+        guard let components = URLComponents(string: cleanValue),
+              let host = components.host?.lowercased(),
+              ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"].contains(host) else {
+            return nil
+        }
+
+        let pathParts = components.path.split(separator: "/").map(String.init)
+        if let videoIndex = pathParts.firstIndex(of: "video"),
+           pathParts.indices.contains(videoIndex + 1) {
+            return "tiktok:\(pathParts[videoIndex + 1])"
+        }
+
+        // Links curtos não contêm o ID público até serem redirecionados.
+        let normalizedPath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        return normalizedPath.isEmpty ? nil : "tiktok-short:\(host)/\(normalizedPath)"
     }
 }
 

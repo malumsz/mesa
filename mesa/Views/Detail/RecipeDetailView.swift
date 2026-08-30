@@ -274,7 +274,7 @@ struct RecipeDetailView: View {
                     .font(.caption)
                     .foregroundStyle(Color.appAccent)
 
-                Text(recipe.source)
+                Text(recipe.displaySource)
                     .font(.subheadline)
                     .foregroundStyle(Color.appTextSecondary)
                     .lineLimit(1)

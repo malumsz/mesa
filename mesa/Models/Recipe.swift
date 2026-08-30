@@ -93,6 +93,25 @@ final class Recipe {
         updatedAt ?? createdAt
     }
 
+    /// Mantém a URL internamente para detectar importações duplicadas, mas mostra
+    /// apenas o nome da plataforma na interface.
+    var displaySource: String {
+        guard let host = URLComponents(string: source)?.host?.lowercased() else {
+            return source
+        }
+
+        if ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"].contains(host) {
+            return "YouTube"
+        }
+        if [
+            "tiktok.com", "www.tiktok.com", "m.tiktok.com",
+            "vm.tiktok.com", "vt.tiktok.com",
+        ].contains(host) {
+            return "TikTok"
+        }
+        return source
+    }
+
     func formattedServings(locale: Locale) -> String {
         if servings == 1 {
             return AppLocalization.string(

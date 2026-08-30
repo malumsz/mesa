@@ -1,8 +1,11 @@
 import Foundation
 
 enum RecipeImportError: LocalizedError {
-    case invalidYouTubeURL
+    case invalidVideoURL
     case duplicateRecipe
+    case videoTooLong
+    case videoTooLarge
+    case videoUnavailable
     case quotaExhausted
     case noConnection
     case serviceUnavailable
@@ -11,10 +14,16 @@ enum RecipeImportError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidYouTubeURL:
-            return AppLocalization.string("import.error.invalid_url", defaultValue: "Enter a valid YouTube video link.")
+        case .invalidVideoURL:
+            return AppLocalization.string("import.error.invalid_url", defaultValue: "Enter a valid YouTube or TikTok video link.")
         case .duplicateRecipe:
             return AppLocalization.string("import.error.duplicate", defaultValue: "A recipe from this video is already saved in your collection.")
+        case .videoTooLong:
+            return AppLocalization.string("import.error.video_too_long", defaultValue: "TikTok videos must be no longer than 3 minutes.")
+        case .videoTooLarge:
+            return AppLocalization.string("import.error.video_too_large", defaultValue: "TikTok videos must be no larger than 100 MB.")
+        case .videoUnavailable:
+            return AppLocalization.string("import.error.video_unavailable", defaultValue: "This TikTok video could not be accessed. Make sure it is public and try again.")
         case .quotaExhausted:
             return AppLocalization.string("import.error.quota", defaultValue: "The free import limit has been reached. Try again later.")
         case .noConnection:
@@ -106,11 +115,11 @@ final class YouTubeTranscriptService {
         return importResponse.recipes.map { $0.toDomain(sourceURL: sourceURL) }
     }
 
-    func importRecipes(from youtubeURL: String) async throws -> [Recipe] {
+    func importRecipes(from videoURL: String) async throws -> [Recipe] {
         var request = makeRequest(path: "/api/import-recipe")
-        let cleanURL = youtubeURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard Self.isValidYouTubeURL(cleanURL) else {
-            throw RecipeImportError.invalidYouTubeURL
+        let cleanURL = videoURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Self.isValidVideoURL(cleanURL) else {
+            throw RecipeImportError.invalidVideoURL
         }
         request.httpBody = try JSONEncoder().encode(
             ImportRecipeRequest(
@@ -136,10 +145,16 @@ final class YouTubeTranscriptService {
 
         guard (200...299).contains(httpResponse.statusCode) else {
             switch httpResponse.statusCode {
-            case 400, 422:
-                throw RecipeImportError.invalidYouTubeURL
+            case 400:
+                throw RecipeImportError.invalidVideoURL
+            case 413:
+                throw RecipeImportError.videoTooLarge
+            case 422:
+                throw RecipeImportError.videoTooLong
             case 429:
                 throw RecipeImportError.quotaExhausted
+            case 502:
+                throw RecipeImportError.videoUnavailable
             case 500...599:
                 throw RecipeImportError.serviceUnavailable
             default:
@@ -156,14 +171,17 @@ final class YouTubeTranscriptService {
         return importResponse.recipes.map { $0.toDomain(sourceURL: cleanURL) }
     }
 
-    private static func isValidYouTubeURL(_ value: String) -> Bool {
+    private static func isValidVideoURL(_ value: String) -> Bool {
         guard let components = URLComponents(string: value),
               components.scheme == "https",
               let host = components.host?.lowercased() else {
             return false
         }
 
-        let validHosts = ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"]
+        let validHosts = [
+            "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+            "tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"
+        ]
         return validHosts.contains(host)
     }
 }

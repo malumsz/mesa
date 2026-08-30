@@ -20,14 +20,14 @@ struct ImportFromVideoView: View {
             Form {
                 // MARK: - Input Section
                 Section {
-                    TextField("Cole o link do YouTube", text: $urlText)
+                    TextField("Cole o link do YouTube ou TikTok", text: $urlText)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                 } header: {
                     Text("Link do Vídeo")
                 } footer: {
-                    Text("Insira uma URL de vídeo do YouTube para importar os ingredientes e o modo de preparo.")
+                    Text("Insira uma URL de vídeo do YouTube ou TikTok para importar os ingredientes e o modo de preparo.")
                 }
 
                 // MARK: - Loading Indicator

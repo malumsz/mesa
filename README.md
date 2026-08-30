@@ -1,18 +1,18 @@
 # Mesa
 
-Mesa is a bilingual iOS recipe organizer built with SwiftUI and SwiftData. It lets users create and manage recipes locally, mark favorites, and turn public YouTube cooking videos into structured recipes with AI.
+Mesa is a bilingual iOS recipe organizer built with SwiftUI and SwiftData. It lets users create and manage recipes, mark favorites, sync them with an account, and turn public cooking videos into structured recipes with AI.
 
 The project is designed as a small, zero-cost application. Its current services and architecture are intentionally kept within free tiers, without mandatory billing or automatic paid overages.
 
 ## Project status
 
-Mesa is under active development. The main recipe experience, local persistence, AI-assisted YouTube import, localization, account authentication, profiles, and the initial cloud recipe synchronization are working. Recipe-image synchronization is still in progress.
+Mesa is under active development. The main recipe experience, local persistence, AI-assisted YouTube and TikTok import, localization, account authentication, profiles, and the initial cloud recipe synchronization are working. Recipe-image synchronization is still in progress.
 
 ## Features
 
 - Create, edit, and delete recipes.
 - Store recipes, ingredients, instructions, images, and favorites locally with SwiftData.
-- Import structured recipes from public YouTube videos through a protected backend.
+- Import structured recipes from public YouTube and TikTok videos through a protected backend.
 - Generate imported recipe content in either English or Brazilian Portuguese.
 - Search recipes and filter them by category.
 - Prevent duplicate imports from the same video.
@@ -128,6 +128,7 @@ Set the following values in `backend/.env`:
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=your_supported_gemini_model
 MESA_API_KEY=a_long_random_app_to_backend_key
+APIFY_API_TOKEN=your_apify_api_token
 ```
 
 Install the dependencies and run FastAPI locally:
@@ -141,7 +142,7 @@ uvicorn backend.main:app --reload
 
 The backend exposes a public health endpoint at `/api/health` and protects recipe-import endpoints with the `X-API-Key` header.
 
-For Vercel deployment, add the same three environment variables under **Project Settings → Environment Variables**. Do not commit `backend/.env`.
+For Vercel deployment, add the same four environment variables under **Project Settings → Environment Variables**. Do not commit `backend/.env`.
 
 ### 3. Configure the iOS backend client
 
@@ -225,6 +226,7 @@ New user-facing text, validation messages, and errors should always be added in 
 ## Security notes
 
 - `GEMINI_API_KEY` must exist only in the backend environment.
+- `APIFY_API_TOKEN` must exist only in the backend environment.
 - `MESA_API_KEY` must never be committed, even though a value distributed inside an iOS app can ultimately be extracted.
 - The Supabase publishable key is designed for client applications. Database security must still be enforced with Row Level Security before cloud recipe data is introduced.
 - Never use Supabase `service_role` or secret keys in the iOS target.
@@ -235,7 +237,7 @@ New user-facing text, validation messages, and errors should always be added in 
 
 Every dependency, hosted service, and product decision in Mesa must remain usable without monetary cost. Do not enable mandatory billing, automatic paid overages, or paid-only infrastructure.
 
-Current AI imports depend on the free quotas offered by Vercel and Gemini. When Gemini's quota is exhausted, Mesa reports the condition and temporarily disables new imports until service becomes available again. Supabase free projects may also pause after a period of low activity and can be resumed from the dashboard.
+Current AI imports depend on the free quotas offered by Vercel, Gemini, and Apify. When a provider's quota is exhausted, Mesa reports the condition instead of creating paid overages. Supabase free projects may also pause after a period of low activity and can be resumed from the dashboard.
 
 Pricing and quota behavior can change, so they should be verified before replacing or adding any external service.
 
