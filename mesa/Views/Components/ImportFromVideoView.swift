@@ -1,18 +1,34 @@
 import SwiftUI
+import PhotosUI
+import UniformTypeIdentifiers
+import AVFoundation
+import UIKit
+import Supabase
 
 struct ImportFromVideoView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @EnvironmentObject private var store: RecipeStore
+    @EnvironmentObject private var authManager: AuthManager
 
     var onSaveRecipe: ((Recipe) -> Bool)?
 
-    @State private var urlText: String = ""
+    @State private var urlText: String
     @State private var isLoading = false
     @State private var loadingStatusText: String = ""
     @State private var errorMessage: String?
     @State private var isQuotaExhausted = false
     @State private var importedRecipes: [Recipe] = []
+    @State private var importOutcome: RecipeImportOutcome?
+    @State private var supplementalText = ""
+    @State private var selectedImages: [PhotosPickerItem] = []
+    @State private var imageDataURLs: [String] = []
+    @State private var showingVideoPicker = false
+
+    init(initialURL: String = "", onSaveRecipe: ((Recipe) -> Bool)? = nil) {
+        _urlText = State(initialValue: initialURL)
+        self.onSaveRecipe = onSaveRecipe
+    }
     @State private var importTask: Task<Void, Never>?
 
     var body: some View {
@@ -20,14 +36,51 @@ struct ImportFromVideoView: View {
             Form {
                 // MARK: - Input Section
                 Section {
-                    TextField("Cole o link do YouTube ou TikTok", text: $urlText)
+                    TextField("Cole o link do YouTube, TikTok, Instagram ou site", text: $urlText)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
                 } header: {
                     Text("Link do Vídeo")
                 } footer: {
-                    Text("Insira uma URL de vídeo do YouTube ou TikTok para importar os ingredientes e o modo de preparo.")
+                    Text("Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita.")
+                }
+
+                Section("Outras formas de importar") {
+                    TextEditor(text: $supplementalText)
+                        .frame(minHeight: 90)
+                        .overlay(alignment: .topLeading) {
+                            if supplementalText.isEmpty {
+                                Text("Cole a legenda, ingredientes ou modo de preparo")
+                                    .foregroundStyle(.tertiary)
+                                    .padding(.horizontal, 5)
+                                    .padding(.vertical, 8)
+                                    .allowsHitTesting(false)
+                            }
+                        }
+
+                    PhotosPicker(selection: $selectedImages, maxSelectionCount: 6, matching: .images) {
+                        Label("Adicionar capturas (até 6)", systemImage: "photo.on.rectangle.angled")
+                    }
+
+                    Button {
+                        if authManager.isAuthenticated {
+                            showingVideoPicker = true
+                        } else {
+                            errorMessage = AppLocalization.string(
+                                "import.error.login_video",
+                                defaultValue: "Sign in to import a saved video.",
+                                locale: locale
+                            )
+                        }
+                    } label: {
+                        Label("Escolher vídeo salvo (3 min / 100 MB)", systemImage: "video")
+                    }
+
+                    if !supplementalText.trimmed().isEmpty || !imageDataURLs.isEmpty {
+                        Button("Analisar texto e capturas") { importSupplementalContent() }
+                            .disabled(isLoading)
+                    }
                 }
 
                 // MARK: - Loading Indicator
@@ -74,6 +127,30 @@ struct ImportFromVideoView: View {
                     }
                 }
 
+                if let outcome = importOutcome, outcome.needsInput {
+                    Section("Preciso de mais informações") {
+                        Label(
+                            outcome.message ?? "Adicione texto, capturas de tela ou o vídeo salvo para completar a receita.",
+                            systemImage: "doc.badge.plus"
+                        )
+                        .font(.footnote)
+                    }
+                }
+
+                if let outcome = importOutcome,
+                   !outcome.sourceEvidence.isEmpty || !outcome.estimatedFields.isEmpty {
+                    Section("Como esta receita foi criada") {
+                        if !outcome.sourceEvidence.isEmpty {
+                            Label(outcome.sourceEvidence.joined(separator: " • "), systemImage: "checkmark.seal")
+                        }
+                        if !outcome.estimatedFields.isEmpty {
+                            Label("Estimado: \(outcome.estimatedFields.joined(separator: ", "))", systemImage: "wand.and.stars")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    .font(.footnote)
+                }
+
                 // MARK: - Parsed Recipes Result
                 if !importedRecipes.isEmpty {
                     Section {
@@ -97,7 +174,7 @@ struct ImportFromVideoView: View {
                     }
                 }
             }
-            .navigationTitle("Importar de Vídeo")
+            .navigationTitle("Importar Receita")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 #if DEBUG
@@ -108,6 +185,17 @@ struct ImportFromVideoView: View {
             }
             .onDisappear {
                 importTask?.cancel()
+            }
+            .onChange(of: selectedImages) { _, items in
+                Task { await prepareImages(items) }
+            }
+            .fileImporter(
+                isPresented: $showingVideoPicker,
+                allowedContentTypes: [.movie],
+                allowsMultipleSelection: false
+            ) { result in
+                guard case .success(let urls) = result, let url = urls.first else { return }
+                importLocalVideo(url)
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -135,6 +223,7 @@ struct ImportFromVideoView: View {
     private func importRecipe() {
         errorMessage = nil
         importedRecipes = []
+        importOutcome = nil
 
         if store.containsImportedRecipe(from: urlText) {
             errorMessage = RecipeImportError.duplicateRecipe.localizedDescription
@@ -142,22 +231,19 @@ struct ImportFromVideoView: View {
         }
 
         isLoading = true
-        loadingStatusText = AppLocalization.string(
-            "import.loading",
-            defaultValue: "Fetching the video and analyzing the recipe...",
-            locale: locale
-        )
+        loadingStatusText = loadingMessage(for: urlText)
 
         importTask?.cancel()
         importTask = Task {
             do {
-                let recipes = try await YouTubeTranscriptService.shared.importRecipes(
+                let outcome = try await YouTubeTranscriptService.shared.importRecipes(
                     from: urlText
                 )
 
                 try Task.checkCancellation()
                 await MainActor.run {
-                    self.importedRecipes = recipes
+                    self.importedRecipes = outcome.recipes
+                    self.importOutcome = outcome
                     self.isLoading = false
                     self.importTask = nil
                 }
@@ -185,22 +271,123 @@ struct ImportFromVideoView: View {
             }
         }
     }
+
+    private func loadingMessage(for rawURL: String) -> String {
+        let host = URLComponents(string: rawURL.trimmed())?.host?.lowercased() ?? ""
+        if host.contains("youtube.com") || host == "youtu.be" {
+            return AppLocalization.string(
+                "import.loading.youtube",
+                defaultValue: "Checking the description and captions before analyzing the video...",
+                locale: locale
+            )
+        }
+        if host.contains("tiktok.com") {
+            return AppLocalization.string(
+                "import.loading.tiktok",
+                defaultValue: "Checking the caption before using the video fallback...",
+                locale: locale
+            )
+        }
+        if host.contains("instagram.com") {
+            return AppLocalization.string(
+                "import.loading.instagram",
+                defaultValue: "Checking the post information available for import...",
+                locale: locale
+            )
+        }
+        return AppLocalization.string(
+            "import.loading.website",
+            defaultValue: "Reading the structured recipe information on this page...",
+            locale: locale
+        )
+    }
+
+    private func importSupplementalContent() {
+        runImport {
+            try await YouTubeTranscriptService.shared.importContent(
+                text: supplementalText,
+                imageDataURLs: imageDataURLs,
+                sourceURL: urlText.trimmed().isEmpty ? "manual" : urlText.trimmed()
+            )
+        }
+    }
+
+    private func importLocalVideo(_ url: URL) {
+        guard let userID = authManager.currentUser?.id else { return }
+        runImport {
+            let accessing = url.startAccessingSecurityScopedResource()
+            defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+            let asset = AVURLAsset(url: url)
+            let duration = try await asset.load(.duration).seconds
+            guard duration <= 180 else { throw RecipeImportError.videoTooLong }
+            return try await YouTubeTranscriptService.shared.importLocalVideo(fileURL: url, userID: userID)
+        }
+    }
+
+    private func runImport(_ operation: @escaping () async throws -> RecipeImportOutcome) {
+        errorMessage = nil
+        isLoading = true
+        loadingStatusText = "Analisando a receita..."
+        importTask?.cancel()
+        importTask = Task {
+            do {
+                let outcome = try await operation()
+                try Task.checkCancellation()
+                await MainActor.run {
+                    importedRecipes = outcome.recipes
+                    importOutcome = outcome
+                    isLoading = false
+                    importTask = nil
+                }
+            } catch {
+                await MainActor.run {
+                    errorMessage = error.localizedDescription
+                    isLoading = false
+                    importTask = nil
+                }
+            }
+        }
+    }
+
+    private func prepareImages(_ items: [PhotosPickerItem]) async {
+        var encoded: [String] = []
+        var totalBytes = 0
+        var reachedLimit = false
+        for item in items {
+            guard let data = try? await item.loadTransferable(type: Data.self),
+                  let image = UIImage(data: data),
+                  let compressed = image.preparingThumbnail(of: CGSize(width: 1200, height: 1200))?.jpegData(compressionQuality: 0.55)
+            else { continue }
+            if totalBytes + compressed.count > 3 * 1024 * 1024 {
+                reachedLimit = true
+                break
+            }
+            totalBytes += compressed.count
+            encoded.append("data:image/jpeg;base64,\(compressed.base64EncodedString())")
+        }
+        await MainActor.run {
+            imageDataURLs = encoded
+            if reachedLimit {
+                errorMessage = "Algumas capturas não foram adicionadas para manter o envio abaixo de 4 MB."
+            }
+        }
+    }
 }
 
 // MARK: - Recipe Preview Subview
 
 private struct RecipePreviewCard: View {
-    let recipe: Recipe
+    @Bindable var recipe: Recipe
     let onSave: (Recipe) -> Void
     @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(recipe.title)
+            TextField("Título", text: $recipe.title)
                 .font(.headline)
 
             if !recipe.summary.isEmpty {
-                Text(recipe.summary)
+                TextField("Resumo", text: $recipe.summary, axis: .vertical)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -238,9 +425,14 @@ private struct RecipePreviewCard: View {
 
                 ForEach(recipe.ingredients) { item in
                     HStack {
-                        Text("• \(item.amount)")
+                        TextField("Quantidade", text: Binding(
+                            get: { item.amount }, set: { item.amount = $0 }
+                        ))
                             .fontWeight(.medium)
-                        Text(item.name)
+                            .frame(maxWidth: 110)
+                        TextField("Ingrediente", text: Binding(
+                            get: { item.name }, set: { item.name = $0 }
+                        ))
                     }
                     .font(.footnote)
                 }
@@ -258,7 +450,9 @@ private struct RecipePreviewCard: View {
                     HStack(alignment: .top) {
                         Text("\(step.number).")
                             .fontWeight(.bold)
-                        Text(step.text)
+                        TextField("Passo", text: Binding(
+                            get: { step.text }, set: { step.text = $0 }
+                        ), axis: .vertical)
                     }
                     .font(.footnote)
                 }

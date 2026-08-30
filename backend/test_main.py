@@ -15,11 +15,12 @@ class RecipeImportAPITests(unittest.TestCase):
         self.headers = {"X-API-Key": self.api_key}
         self.environment = patch.dict(
             os.environ,
-            {"MESA_API_KEY": self.api_key},
+            {"MESA_API_KEY": self.api_key, "APIFY_API_TOKEN": "test-token"},
             clear=False,
         )
         self.environment.start()
         self.addCleanup(self.environment.stop)
+        main.reset_apify_circuit_breaker()
         self.client = TestClient(main.app)
 
     def test_health_check_is_public(self):
@@ -71,11 +72,12 @@ class RecipeImportAPITests(unittest.TestCase):
         self.assertFalse(main.is_tiktok_url("http://vm.tiktok.com/ZMexample/"))
         self.assertFalse(main.is_tiktok_url("https://tiktok.example.com/video/123"))
 
-    def test_tiktok_oembed_metadata_uses_title_as_description(self):
+    def test_tiktok_oembed_metadata_uses_author_and_caption(self):
         response = unittest.mock.MagicMock()
         response.length = None
         response.read.return_value = json.dumps({
-            "title": "Recipe title and exact ingredient amounts"
+            "title": "Recipe title and exact ingredient amounts",
+            "author_name": "Mesa Chef",
         }).encode()
         response.__enter__.return_value = response
 
@@ -84,8 +86,8 @@ class RecipeImportAPITests(unittest.TestCase):
                 "https://www.tiktok.com/@mesa/video/1234567890123456789"
             )
 
-        self.assertEqual(title, "Recipe title and exact ingredient amounts")
-        self.assertEqual(description, title)
+        self.assertEqual(title, "Mesa Chef")
+        self.assertEqual(description, "Recipe title and exact ingredient amounts")
 
     def test_apify_source_includes_description_and_duration(self):
         response = unittest.mock.MagicMock()
@@ -176,7 +178,7 @@ class RecipeImportAPITests(unittest.TestCase):
             "O serviço de IA ainda não foi configurado.",
         )
 
-    def test_unified_endpoint_returns_recipes(self):
+    def test_youtube_transcript_complete_skips_full_video(self):
         recipe = main.RecipeResponse(
             recipes=[
                 main.RecipeDTO(
@@ -191,11 +193,15 @@ class RecipeImportAPITests(unittest.TestCase):
             ]
         )
 
-        mock_response = unittest.mock.Mock(parsed=recipe)
         mock_client = unittest.mock.Mock()
-        mock_client.models.generate_content.return_value = mock_response
 
-        with patch.object(main, "get_gemini_client", return_value=mock_client):
+        evidence = main.VideoEvidence(platform="youtube", title="Pasta", transcript="Boil pasta and add sauce")
+        with (
+            patch.object(main, "get_gemini_client", return_value=mock_client),
+            patch.object(main, "fetch_youtube_evidence", return_value=evidence),
+            patch.object(main, "analyze_lightweight_video_evidence", return_value=recipe) as lightweight,
+            patch.object(main, "analyze_youtube_video") as video_analyzer,
+        ):
             response = self.client.post(
                 "/api/import-recipe",
                 headers=self.headers,
@@ -204,14 +210,50 @@ class RecipeImportAPITests(unittest.TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["recipes"][0]["title"], "Massa simples")
-        contents = mock_client.models.generate_content.call_args.kwargs["contents"]
-        self.assertEqual(
-            contents.parts[0].file_data.file_uri,
-            "https://youtu.be/abcdefghijk",
-        )
-        self.assertIn("in English", contents.parts[1].text)
+        lightweight.assert_called_once_with(evidence, "en", mock_client)
+        video_analyzer.assert_not_called()
 
-    def test_tiktok_import_uses_file_pipeline(self):
+    def test_youtube_incomplete_transcript_uses_full_video(self):
+        partial = main.RecipeResponse(recipes=[], status="needs_input")
+        complete = main.RecipeResponse(recipes=[main.RecipeDTO(
+            title="Soup", summary="Warm", tags=[], prep_time_minutes=20, servings=2,
+            ingredients=[main.IngredientDTO(amount="1", name="onion")],
+            instructions=[main.InstructionStepDTO(number=1, text="Cook")],
+        )])
+        evidence = main.VideoEvidence(platform="youtube", transcript="Today we cook")
+        mock_client = unittest.mock.Mock()
+        with (
+            patch.object(main, "get_gemini_client", return_value=mock_client),
+            patch.object(main, "fetch_youtube_evidence", return_value=evidence),
+            patch.object(main, "analyze_lightweight_video_evidence", return_value=partial),
+            patch.object(main, "analyze_youtube_video", return_value=complete) as video_analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://youtu.be/abcdefghijk"},
+            )
+        self.assertEqual(response.status_code, 200)
+        video_analyzer.assert_called_once_with(
+            "https://youtu.be/abcdefghijk", evidence, "pt-BR", mock_client,
+        )
+
+    def test_youtube_without_transcript_goes_directly_to_video(self):
+        evidence = main.VideoEvidence(platform="youtube", title="Recipe")
+        complete = main.RecipeResponse(recipes=[])
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "fetch_youtube_evidence", return_value=evidence),
+            patch.object(main, "analyze_lightweight_video_evidence", return_value=None),
+            patch.object(main, "analyze_youtube_video", return_value=complete) as video_analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://youtu.be/abcdefghijk"},
+            )
+        self.assertEqual(response.status_code, 200)
+        video_analyzer.assert_called_once()
+
+    def test_tiktok_import_uses_apify_only_when_caption_is_insufficient(self):
         recipe = main.RecipeResponse(
             recipes=[
                 main.RecipeDTO(
@@ -229,6 +271,7 @@ class RecipeImportAPITests(unittest.TestCase):
 
         with (
             patch.object(main, "get_gemini_client", return_value=mock_client),
+            patch.object(main, "fetch_tiktok_metadata", return_value=("", "")),
             patch.object(main, "analyze_tiktok_recipe", return_value=recipe) as analyzer,
         ):
             response = self.client.post(
@@ -246,10 +289,34 @@ class RecipeImportAPITests(unittest.TestCase):
             "en",
             mock_client,
         )
+        self.assertTrue(response.json()["used_apify"])
 
-    def test_tiktok_duration_limit_returns_422(self):
+    def test_complete_tiktok_caption_skips_apify(self):
+        recipe = main.RecipeResponse(
+            recipes=[main.RecipeDTO(
+                title="Panquecas", summary="Rápidas", tags=[], prep_time_minutes=10,
+                servings=2,
+                ingredients=[main.IngredientDTO(amount="2", name="ovos")],
+                instructions=[main.InstructionStepDTO(number=1, text="Misture")],
+            )]
+        )
         with (
             patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "fetch_tiktok_metadata", return_value=("Chef", "2 ovos; misture")),
+            patch.object(main, "analyze_recipe_content", return_value=recipe),
+            patch.object(main, "analyze_tiktok_recipe") as analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://vm.tiktok.com/ZMexample/"},
+            )
+        self.assertEqual(response.status_code, 200)
+        analyzer.assert_not_called()
+
+    def test_tiktok_duration_limit_requests_alternative_input(self):
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "fetch_tiktok_metadata", return_value=("", "")),
             patch.object(main, "analyze_tiktok_recipe", side_effect=main.TikTokVideoTooLongError),
         ):
             response = self.client.post(
@@ -258,12 +325,14 @@ class RecipeImportAPITests(unittest.TestCase):
                 json={"url": "https://vm.tiktok.com/ZMexample/"},
             )
 
-        self.assertEqual(response.status_code, 422)
-        self.assertIn("3 minutos", response.json()["detail"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "needs_input")
+        self.assertIn("video", response.json()["suggested_inputs"])
 
-    def test_tiktok_file_size_limit_returns_413(self):
+    def test_tiktok_file_size_limit_requests_alternative_input(self):
         with (
             patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "fetch_tiktok_metadata", return_value=("", "")),
             patch.object(main, "analyze_tiktok_recipe", side_effect=main.TikTokVideoTooLargeError),
         ):
             response = self.client.post(
@@ -272,12 +341,13 @@ class RecipeImportAPITests(unittest.TestCase):
                 json={"url": "https://vt.tiktok.com/ZSexample/"},
             )
 
-        self.assertEqual(response.status_code, 413)
-        self.assertIn("100 MB", response.json()["detail"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "needs_input")
 
-    def test_apify_quota_exhaustion_returns_429(self):
+    def test_apify_quota_exhaustion_opens_fallback_and_disables_provider(self):
         with (
             patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "fetch_tiktok_metadata", return_value=("", "")),
             patch.object(
                 main,
                 "analyze_tiktok_recipe",
@@ -290,8 +360,9 @@ class RecipeImportAPITests(unittest.TestCase):
                 json={"url": "https://vm.tiktok.com/ZMexample/"},
             )
 
-        self.assertEqual(response.status_code, 429)
-        self.assertIn("TikTok", response.json()["detail"])
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "needs_input")
+        self.assertFalse(main.is_apify_available())
 
     def test_unsupported_recipe_language_is_rejected(self):
         response = self.client.post(
@@ -301,6 +372,63 @@ class RecipeImportAPITests(unittest.TestCase):
         )
 
         self.assertEqual(response.status_code, 422)
+
+    def test_empty_manual_content_is_rejected(self):
+        response = self.client.post(
+            "/api/import-content", headers=self.headers,
+            json={"text": "", "image_data_urls": []},
+        )
+        self.assertEqual(response.status_code, 400)
+
+    def test_local_video_requires_login(self):
+        response = self.client.post(
+            "/api/import-uploaded-video", headers=self.headers,
+            json={"storage_path": "someone/video.mp4"},
+        )
+        self.assertEqual(response.status_code, 401)
+
+    def test_recipe_website_uses_page_content(self):
+        recipe = main.RecipeResponse(recipes=[main.RecipeDTO(
+            title="Bolo", summary="Simples", tags=[], prep_time_minutes=30,
+            servings=8,
+            ingredients=[main.IngredientDTO(amount="2", name="ovos")],
+            instructions=[main.InstructionStepDTO(number=1, text="Misture")],
+        )])
+        with (
+            patch.object(main, "is_public_web_url", return_value=True),
+            patch.object(main, "fetch_recipe_web_content", return_value=main.WebRecipeEvidence(
+                structured_recipes=[{"@type": "Recipe", "name": "Bolo"}], visible_text="",
+            )),
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "analyze_recipe_content", return_value=recipe) as analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://recipes.example/bolo"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["recipes"][0]["title"], "Bolo")
+        analyzer.assert_called_once()
+
+    def test_schema_recipe_is_selected_from_graph(self):
+        evidence = main.parse_web_recipe_evidence('''
+            <html><script type="application/ld+json">
+            {"@graph":[{"@type":"WebPage"},{"@type":"Recipe","name":"Bolo","recipeIngredient":["2 ovos"]}]}
+            </script><body>Texto irrelevante</body></html>
+        ''')
+        self.assertEqual(len(evidence.structured_recipes), 1)
+        self.assertEqual(evidence.structured_recipes[0]["name"], "Bolo")
+        self.assertIn("Schema.org", evidence.prompt_text())
+
+    def test_instagram_is_recognized_and_requests_user_media(self):
+        with patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://www.instagram.com/reel/ABC123/"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "needs_input")
+        self.assertEqual(response.json()["source_kind"], "instagram_metadata")
 
     def test_quota_exhaustion_returns_429(self):
         mock_client = unittest.mock.Mock()

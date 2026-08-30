@@ -12,6 +12,7 @@ enum RecipeSyncStatus: Equatable {
 @MainActor
 final class RecipeStore: ObservableObject {
     @Published var recipes: [Recipe]
+    @Published private(set) var lists: [RecipeList]
     @Published private(set) var syncStatus: RecipeSyncStatus = .localOnly
     private let modelContainer: ModelContainer
     private let modelContext: ModelContext
@@ -23,6 +24,7 @@ final class RecipeStore: ObservableObject {
         self.modelContainer = modelContainer
         self.modelContext = modelContainer.mainContext
         self.recipes = []
+        self.lists = []
 
         if let previewRecipes {
             previewRecipes.forEach(modelContext.insert)
@@ -38,7 +40,7 @@ final class RecipeStore: ObservableObject {
     convenience init(recipes: [Recipe]? = nil) {
         let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
         let container = try! ModelContainer(
-            for: Recipe.self, Ingredient.self, InstructionStep.self,
+            for: Recipe.self, RecipeList.self, Ingredient.self, InstructionStep.self,
             configurations: configuration
         )
         self.init(modelContainer: container, previewRecipes: recipes ?? MockData.recipes)
@@ -91,6 +93,70 @@ final class RecipeStore: ObservableObject {
         saveContext()
         syncRecipe(recipe)
         return true
+    }
+
+    // MARK: - Listas
+
+    /// Cria uma lista vazia. Nomes repetidos são evitados para não confundir a navegação.
+    @discardableResult
+    func createList(
+        name: String,
+        iconName: String = "folder.fill",
+        colorHex: String = "#F58A1F"
+    ) -> RecipeList? {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty,
+              !lists.contains(where: {
+                  $0.name.localizedCaseInsensitiveCompare(cleanName) == .orderedSame
+              }) else { return nil }
+
+        let list = RecipeList(
+            name: cleanName,
+            iconName: iconName,
+            colorHex: colorHex,
+            ownerID: connectedUserID
+        )
+        modelContext.insert(list)
+        lists.append(list)
+        saveContext()
+        return list
+    }
+
+    @discardableResult
+    func renameList(_ list: RecipeList, to name: String) -> Bool {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanName.isEmpty,
+              !lists.contains(where: {
+                  $0.id != list.id &&
+                  $0.name.localizedCaseInsensitiveCompare(cleanName) == .orderedSame
+              }) else { return false }
+
+        list.name = cleanName
+        list.updatedAt = Date()
+        saveContext()
+        objectWillChange.send()
+        return true
+    }
+
+    func deleteList(_ list: RecipeList) {
+        lists.removeAll { $0.id == list.id }
+        modelContext.delete(list)
+        saveContext()
+    }
+
+    func add(_ recipe: Recipe, to list: RecipeList) {
+        guard !list.recipes.contains(where: { $0.id == recipe.id }) else { return }
+        list.recipes.append(recipe)
+        list.updatedAt = Date()
+        saveContext()
+        objectWillChange.send()
+    }
+
+    func remove(_ recipe: Recipe, from list: RecipeList) {
+        list.recipes.removeAll { $0.id == recipe.id }
+        list.updatedAt = Date()
+        saveContext()
+        objectWillChange.send()
     }
 
     // MARK: - Sincronização com a conta
@@ -290,6 +356,7 @@ final class RecipeStore: ObservableObject {
     }
 
     private func loadInitialRecipes() {
+        loadLists()
         do {
             let descriptor = FetchDescriptor<Recipe>(
                 sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
@@ -314,6 +381,18 @@ final class RecipeStore: ObservableObject {
         recipes = initialRecipes
         saveContext()
         UserDefaults.standard.set(true, forKey: initializationKey)
+    }
+
+    private func loadLists() {
+        do {
+            let descriptor = FetchDescriptor<RecipeList>(
+                sortBy: [SortDescriptor(\.createdAt, order: .forward)]
+            )
+            lists = try modelContext.fetch(descriptor)
+        } catch {
+            print("[RecipeStore] Não foi possível consultar as listas:", error)
+            lists = []
+        }
     }
 
     private static func loadLegacyRecipes() -> [Recipe]? {

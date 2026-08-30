@@ -45,6 +45,7 @@ final class Recipe {
     /// Opcional no armazenamento para permitir migração leve de receitas antigas.
     var updatedAt: Date?
     var authorID: UUID?
+    var lists: [RecipeList] = []
     @Relationship(deleteRule: .cascade) var ingredients: [Ingredient]
     @Relationship(deleteRule: .cascade) var instructions: [InstructionStep]
 
@@ -109,6 +110,9 @@ final class Recipe {
         ].contains(host) {
             return "TikTok"
         }
+        if ["instagram.com", "www.instagram.com", "m.instagram.com"].contains(host) {
+            return "Instagram"
+        }
         return source
     }
 
@@ -126,6 +130,40 @@ final class Recipe {
             locale: locale
         )
         return String(format: format, locale: locale, Int64(servings))
+    }
+}
+
+@Model
+final class RecipeList {
+    @Attribute(.unique) var id: UUID
+    var name: String
+    var iconName: String
+    var colorHex: String
+    var createdAt: Date
+    var updatedAt: Date
+    var ownerID: UUID?
+    /// A regra padrão é "nullify": apagar a lista apenas remove o vínculo e
+    /// mantém as receitas intactas.
+    @Relationship(inverse: \Recipe.lists) var recipes: [Recipe]
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        iconName: String = "folder.fill",
+        colorHex: String = "#F58A1F",
+        createdAt: Date = Date(),
+        updatedAt: Date = Date(),
+        ownerID: UUID? = nil,
+        recipes: [Recipe] = []
+    ) {
+        self.id = id
+        self.name = name
+        self.iconName = iconName
+        self.colorHex = colorHex
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.ownerID = ownerID
+        self.recipes = recipes
     }
 }
 
@@ -185,6 +223,8 @@ struct RecipeDTO: Decodable {
     let servings: Int
     let ingredients: [IngredientDTO]
     let instructions: [InstructionStepDTO]
+    let estimatedFields: [String]
+    let sourceEvidence: [String]
 
     enum CodingKeys: String, CodingKey {
         case title
@@ -194,6 +234,21 @@ struct RecipeDTO: Decodable {
         case servings
         case ingredients
         case instructions
+        case estimatedFields = "estimated_fields"
+        case sourceEvidence = "source_evidence"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        title = try container.decode(String.self, forKey: .title)
+        summary = try container.decode(String.self, forKey: .summary)
+        tags = try container.decode([String].self, forKey: .tags)
+        prepTimeMinutes = try container.decode(Int.self, forKey: .prepTimeMinutes)
+        servings = try container.decode(Int.self, forKey: .servings)
+        ingredients = try container.decodeIfPresent([IngredientDTO].self, forKey: .ingredients) ?? []
+        instructions = try container.decodeIfPresent([InstructionStepDTO].self, forKey: .instructions) ?? []
+        estimatedFields = try container.decodeIfPresent([String].self, forKey: .estimatedFields) ?? []
+        sourceEvidence = try container.decodeIfPresent([String].self, forKey: .sourceEvidence) ?? []
     }
 
     func toDomain(sourceURL: String) -> Recipe {
@@ -222,4 +277,52 @@ struct ImportRecipeRequest: Encodable {
 
 struct RecipeImportResponse: Decodable {
     let recipes: [RecipeDTO]
+    let status: String
+    let sourceKind: String
+    let usedApify: Bool
+    let missingFields: [String]
+    let suggestedInputs: [String]
+    let message: String?
+
+    enum CodingKeys: String, CodingKey {
+        case recipes, status, message
+        case sourceKind = "source_kind"
+        case usedApify = "used_apify"
+        case missingFields = "missing_fields"
+        case suggestedInputs = "suggested_inputs"
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        recipes = try container.decodeIfPresent([RecipeDTO].self, forKey: .recipes) ?? []
+        status = try container.decodeIfPresent(String.self, forKey: .status) ?? "complete"
+        sourceKind = try container.decodeIfPresent(String.self, forKey: .sourceKind) ?? "unknown"
+        usedApify = try container.decodeIfPresent(Bool.self, forKey: .usedApify) ?? false
+        missingFields = try container.decodeIfPresent([String].self, forKey: .missingFields) ?? []
+        suggestedInputs = try container.decodeIfPresent([String].self, forKey: .suggestedInputs) ?? []
+        message = try container.decodeIfPresent(String.self, forKey: .message)
+    }
+}
+
+struct ImportContentRequest: Encodable {
+    let text: String
+    let imageDataURLs: [String]
+    let sourceURL: String
+    let language: String
+
+    enum CodingKeys: String, CodingKey {
+        case text, language
+        case imageDataURLs = "image_data_urls"
+        case sourceURL = "source_url"
+    }
+}
+
+struct ImportUploadedVideoRequest: Encodable {
+    let storagePath: String
+    let language: String
+
+    enum CodingKeys: String, CodingKey {
+        case storagePath = "storage_path"
+        case language
+    }
 }

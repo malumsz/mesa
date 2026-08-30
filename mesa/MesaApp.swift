@@ -6,13 +6,14 @@ struct MesaApp: App {
     private let modelContainer: ModelContainer
     @StateObject private var store: RecipeStore
     @StateObject private var authManager: AuthManager
+    @StateObject private var sharedImportInbox = SharedImportInbox()
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     init() {
         do {
             let container = try ModelContainer(
-                for: Recipe.self, Ingredient.self, InstructionStep.self
+                for: Recipe.self, RecipeList.self, Ingredient.self, InstructionStep.self
             )
             modelContainer = container
             _store = StateObject(wrappedValue: RecipeStore(modelContainer: container))
@@ -27,12 +28,15 @@ struct MesaApp: App {
             HomeView()
                 .environmentObject(store)
                 .environmentObject(authManager)
+                .environmentObject(sharedImportInbox)
                 .modelContainer(modelContainer)
                 .preferredColorScheme(AppAppearance(rawValue: appAppearance)?.colorScheme)
                 .environment(\.locale, Locale(identifier: appLanguage))
                 .id(appLanguage)
                 .onOpenURL { url in
-                    authManager.handleOpenURL(url)
+                    if !sharedImportInbox.handle(url) {
+                        authManager.handleOpenURL(url)
+                    }
                 }
                 .alert(
                     callbackAlertTitle,

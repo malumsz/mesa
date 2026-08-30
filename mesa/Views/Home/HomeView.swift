@@ -5,6 +5,7 @@ struct HomeView: View {
 
     @EnvironmentObject private var store: RecipeStore
     @EnvironmentObject private var authManager: AuthManager
+    @EnvironmentObject private var sharedImportInbox: SharedImportInbox
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     @State private var searchText: String = ""
@@ -16,6 +17,7 @@ struct HomeView: View {
     @State private var recipeToDelete: Recipe?
     @State private var showDeleteConfirmation = false
     @State private var selectedRecipeID: UUID?
+    @State private var sharedImportURL: String?
 
     private var filteredRecipes: [Recipe] {
         store.recipes.filter { recipe in
@@ -72,7 +74,7 @@ struct HomeView: View {
             }
 
             .sheet(isPresented: $showingImportFromVideo) {
-                ImportFromVideoView { newRecipe in
+                ImportFromVideoView(initialURL: sharedImportURL ?? "") { newRecipe in
                     store.add(newRecipe)
                 }
                 .environment(\.locale, Locale(identifier: appLanguage))
@@ -106,6 +108,11 @@ struct HomeView: View {
             } else {
                 store.disconnectAccount()
             }
+        }
+        .onChange(of: sharedImportInbox.pendingURL) { _, value in
+            guard value != nil else { return }
+            sharedImportURL = sharedImportInbox.consume()
+            showingImportFromVideo = true
         }
     }
 
