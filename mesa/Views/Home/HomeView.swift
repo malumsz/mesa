@@ -1,8 +1,10 @@
 import SwiftUI
+import Supabase
 
 struct HomeView: View {
 
     @EnvironmentObject private var store: RecipeStore
+    @EnvironmentObject private var authManager: AuthManager
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     @State private var searchText: String = ""
@@ -96,6 +98,13 @@ struct HomeView: View {
                 Text(
                     "Are you sure you want to delete \"\(recipe.title)\"? This can't be undone."
                 )
+            }
+        }
+        .task(id: authManager.currentUser?.id) {
+            if let userID = authManager.currentUser?.id {
+                await store.connectAccount(userID: userID)
+            } else {
+                store.disconnectAccount()
             }
         }
     }
@@ -254,9 +263,55 @@ struct HomeView: View {
 
             categoriesSection
 
-            Text("Recipes")
-                .font(.headline)
-                .foregroundStyle(Color.appTextPrimary)
+            HStack {
+                Text("Recipes")
+                    .font(.headline)
+                    .foregroundStyle(Color.appTextPrimary)
+
+                Spacer()
+
+                syncIndicator
+            }
+        }
+    }
+
+    private var syncIndicator: some View {
+        HStack(spacing: 6) {
+            switch store.syncStatus {
+            case .localOnly:
+                Image(systemName: "icloud.slash")
+                Text("Somente neste aparelho")
+            case .syncing:
+                ProgressView()
+                    .controlSize(.small)
+                    .tint(Color.appAccent)
+                Text("Sincronizando...")
+            case .synced:
+                Image(systemName: "checkmark.icloud.fill")
+                Text("Sincronizado")
+            case .failed:
+                Image(systemName: "exclamationmark.icloud.fill")
+                Text("Erro ao sincronizar")
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(syncIndicatorColor)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(Capsule().fill(syncIndicatorColor.opacity(0.12)))
+        .contentShape(Capsule())
+        .onTapGesture {
+            guard store.syncStatus == .failed,
+                  let userID = authManager.currentUser?.id else { return }
+            Task { await store.connectAccount(userID: userID) }
+        }
+    }
+
+    private var syncIndicatorColor: Color {
+        switch store.syncStatus {
+        case .failed: .red
+        case .localOnly: Color.appTextSecondary
+        case .syncing, .synced: Color.appAccent
         }
     }
 

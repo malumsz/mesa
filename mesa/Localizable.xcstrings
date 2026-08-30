@@ -166,6 +166,22 @@
         }
       }
     },
+    "Acessório de cabelo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hair accessory"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acessório de cabelo"
+          }
+        }
+      }
+    },
     "Add" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -473,6 +489,39 @@
         }
       }
     },
+    "Ativado" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ativado"
+          }
+        }
+      }
+    },
+    "Barba" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beard"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barba"
+          }
+        }
+      }
+    },
     "Basic Info" : {
       "localizations" : {
         "en" : {
@@ -485,6 +534,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Informações básicas"
+          }
+        }
+      }
+    },
+    "Boca" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mouth"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boca"
           }
         }
       }
@@ -502,6 +567,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Café da manhã"
+          }
+        }
+      }
+    },
+    "Brincos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Earrings"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brincos"
+          }
+        }
+      }
+    },
+    "Cabelo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hair"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cabelo"
           }
         }
       }
@@ -621,6 +718,7 @@
       }
     },
     "Conectada" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -714,6 +812,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Conta conectada"
+          }
+        }
+      }
+    },
+    "Cor de fundo" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Background color"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cor de fundo"
           }
         }
       }
@@ -867,6 +982,23 @@
         }
       }
     },
+    "Digite um nome de exibição com até 50 caracteres." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a display name up to 50 characters long."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite um nome de exibição com até 50 caracteres."
+          }
+        }
+      }
+    },
     "E-mail" : {
       "localizations" : {
         "en" : {
@@ -945,6 +1077,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar receita"
+          }
+        }
+      }
+    },
+    "Editar avatar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit avatar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar avatar"
+          }
+        }
+      }
+    },
+    "Editar perfil" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit profile"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar perfil"
           }
         }
       }
@@ -1083,6 +1247,39 @@
         }
       }
     },
+    "Erro ao sincronizar" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync error"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erro ao sincronizar"
+          }
+        }
+      }
+    },
+    "Escolha um avatar" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose an avatar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um avatar"
+          }
+        }
+      }
+    },
     "Escolha uma senha mais forte." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1096,6 +1293,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha uma senha mais forte."
+          }
+        }
+      }
+    },
+    "Este nome aparecerá nas receitas que você compartilhar." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This name will appear on recipes you share."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este nome aparecerá nas receitas que você compartilhar."
           }
         }
       }
@@ -1146,6 +1360,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Buscando o vídeo e analisando a receita..."
+          }
+        }
+      }
+    },
+    "Formato do rosto" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Face shape"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formato do rosto"
+          }
+        }
+      }
+    },
+    "Gerar novas opções" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generate new options"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerar novas opções"
           }
         }
       }
@@ -1695,6 +1942,90 @@
         }
       }
     },
+    "Não foi possível sair" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to sign out"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível sair"
+          }
+        }
+      }
+    },
+    "Não foi possível salvar" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to save"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar"
+          }
+        }
+      }
+    },
+    "Não foi possível salvar o avatar" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to save avatar"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar o avatar"
+          }
+        }
+      }
+    },
+    "Nariz" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nose"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nariz"
+          }
+        }
+      }
+    },
+    "Nenhum" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum"
+          }
+        }
+      }
+    },
     "Nenhuma receita favorita" : {
       "localizations" : {
         "en" : {
@@ -1760,9 +2091,109 @@
         }
       }
     },
+    "Nome de exibição" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome de exibição"
+          }
+        }
+      }
+    },
+    "O Mesa salva apenas as escolhas do avatar na sua conta. A imagem é criada gratuitamente pelo DiceBear." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesa saves only your avatar choices to your account. The image is generated for free by DiceBear."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mesa salva apenas as escolhas do avatar na sua conta. A imagem é criada gratuitamente pelo DiceBear."
+          }
+        }
+      }
+    },
+    "Óculos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glasses"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Óculos"
+          }
+        }
+      }
+    },
     "OK" : {
       "comment" : "The label of a button that dismisses an alert.",
       "isCommentAutoGenerated" : true
+    },
+    "Olhos" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eyes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Olhos"
+          }
+        }
+      }
+    },
+    "Opção" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Option"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opção"
+          }
+        }
+      }
+    },
+    "Personalize uma característica de cada vez. As cores e o enquadramento são definidos pelo preset Close Up." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Customize one feature at a time. Colors and framing are defined by the Close Up preset."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalize uma característica de cada vez. As cores e o enquadramento são definidos pelo preset Close Up."
+          }
+        }
+      }
     },
     "Plano gratuito" : {
       "localizations" : {
@@ -1894,6 +2325,60 @@
         }
       }
     },
+    "Sair" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sair"
+          }
+        }
+      }
+    },
+    "Sair da conta" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sair da conta"
+          }
+        }
+      }
+    },
+    "Sair da conta?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign out?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sair da conta?"
+          }
+        }
+      }
+    },
+    "Salvar" : {
+      "comment" : "A button to save the avatar.",
+      "isCommentAutoGenerated" : true
+    },
     "Salvar Receita" : {
       "localizations" : {
         "en" : {
@@ -1906,6 +2391,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Salvar receita"
+          }
+        }
+      }
+    },
+    "Sardas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freckles"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sardas"
           }
         }
       }
@@ -2059,6 +2560,71 @@
         }
       }
     },
+    "Seu nome" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu nome"
+          }
+        }
+      }
+    },
+    "Sincronizado" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synced"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizado"
+          }
+        }
+      }
+    },
+    "Sincronizando..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sincronizando..."
+          }
+        }
+      }
+    },
+    "Sobrancelhas" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eyebrows"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sobrancelhas"
+          }
+        }
+      }
+    },
     "Sobre o Mesa" : {
       "localizations" : {
         "en" : {
@@ -2071,6 +2637,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sobre o Mesa"
+          }
+        }
+      }
+    },
+    "Somente neste aparelho" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On this device only"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Somente neste aparelho"
           }
         }
       }
@@ -2109,6 +2691,7 @@
       }
     },
     "Sua conta" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2291,6 +2874,22 @@
         }
       }
     },
+    "Toque em uma característica para ver e escolher suas opções. As cores e o enquadramento são definidos pelo preset Close Up." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap a feature to see and choose its options. Colors and framing are defined by the Close Up preset."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em uma característica para ver e escolher suas opções. As cores e o enquadramento são definidos pelo preset Close Up."
+          }
+        }
+      }
+    },
     "Toque no coração de uma receita para encontrá-la aqui." : {
       "localizations" : {
         "en" : {
@@ -2340,6 +2939,23 @@
         }
       }
     },
+    "Verifique sua conexão e tente novamente." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique sua conexão e tente novamente."
+          }
+        }
+      }
+    },
     "Version %@" : {
       "localizations" : {
         "en" : {
@@ -2352,6 +2968,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Versão %@"
+          }
+        }
+      }
+    },
+    "Você poderá entrar novamente com seu e-mail e senha." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can sign in again with your email and password."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você poderá entrar novamente com seu e-mail e senha."
           }
         }
       }

@@ -34,6 +34,49 @@ struct MesaApp: App {
                 .onOpenURL { url in
                     authManager.handleOpenURL(url)
                 }
+                .alert(
+                    callbackAlertTitle,
+                    isPresented: Binding(
+                        get: { authManager.callbackNotice != nil },
+                        set: { if !$0 { authManager.dismissCallbackNotice() } }
+                    )
+                ) {
+                    Button("OK") { authManager.dismissCallbackNotice() }
+                } message: {
+                    Text(callbackAlertMessage)
+                }
         }
+    }
+
+    private var callbackAlertTitle: String {
+        switch authManager.callbackNotice {
+        case .emailConfirmed:
+            return localized("E-mail confirmado!", fallback: "Email confirmed!")
+        case .confirmationFailed:
+            return localized("Não foi possível confirmar", fallback: "Unable to confirm")
+        case nil:
+            return ""
+        }
+    }
+
+    private var callbackAlertMessage: String {
+        switch authManager.callbackNotice {
+        case .emailConfirmed:
+            return localized(
+                "Sua conta está pronta. Você já pode usar o Mesa.",
+                fallback: "Your account is ready. You can now use Mesa."
+            )
+        case .confirmationFailed:
+            return localized(
+                "O link é inválido ou expirou. Solicite um novo e-mail de confirmação.",
+                fallback: "This link is invalid or expired. Request a new confirmation email."
+            )
+        case nil:
+            return ""
+        }
+    }
+
+    private func localized(_ key: String, fallback: String) -> String {
+        AppLocalization.string(key, defaultValue: fallback, locale: Locale(identifier: appLanguage))
     }
 }

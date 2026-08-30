@@ -6,7 +6,7 @@ The project is designed as a small, zero-cost application. Its current services 
 
 ## Project status
 
-Mesa is under active development. The main recipe experience, local persistence, AI-assisted YouTube import, localization, and the initial account authentication flow are working. Cloud recipe synchronization has not been implemented yet.
+Mesa is under active development. The main recipe experience, local persistence, AI-assisted YouTube import, localization, account authentication, profiles, and the initial cloud recipe synchronization are working. Recipe-image synchronization is still in progress.
 
 ## Features
 
@@ -21,6 +21,9 @@ Mesa is under active development. The main recipe experience, local persistence,
 - Switch between English and Brazilian Portuguese inside the app.
 - Switch between system, light, and dark appearance.
 - Create an account, confirm an email address, sign in, and restore an existing session with Supabase Auth.
+- Create a deterministic Lorelei profile avatar and save its configuration in the account metadata.
+- Synchronize recipe text, ingredients, instructions, favorites, and deletions with the signed-in account.
+- Keep SwiftData as an offline cache and show the current cloud-sync state in the recipe list.
 - Open authentication callbacks directly in the app through `mesa://auth-callback`.
 
 ## Technology stack
@@ -51,7 +54,7 @@ Mesa is under active development. The main recipe experience, local persistence,
 │      │                                   │
 │      ├── SwiftData ── Local recipes      │
 │      │                                   │
-│      ├── Supabase Auth ── User sessions  │
+│      ├── Supabase ── Auth + recipe sync  │
 │      │                                   │
 │      └── HTTPS + X-API-Key               │
 └──────────────────┬───────────────────────┘
@@ -71,7 +74,7 @@ Mesa is under active development. The main recipe experience, local persistence,
 └──────────────────────────────────────────┘
 ```
 
-Recipes currently remain on the device. Supabase is used only for authentication at this stage. Per-user cloud storage and synchronization are planned for a later milestone.
+Recipe data is synchronized per account with Supabase while SwiftData remains the local offline cache. Recipe images still remain on the device until the Storage synchronization milestone is complete.
 
 ## Repository structure
 
@@ -170,11 +173,20 @@ Add those values to `SupabaseConfiguration.swift`. Never place a `service_role` 
 Then open **Authentication → URL Configuration** in Supabase and configure:
 
 ```text
-Site URL:      mesa://auth-callback
+Site URL:      https://mesa-puce.vercel.app
+Redirect URL:  https://mesa-puce.vercel.app/auth/confirmed
 Redirect URL:  mesa://auth-callback
 ```
 
-This allows confirmation emails and future authentication flows to return to the installed app.
+The HTTPS page confirms the result visibly, then tries to open the installed app. Keeping the
+custom-scheme URL in the allow list supports the final handoff and future authentication flows.
+
+To brand the signup message, open **Authentication → Email Templates → Confirm signup**
+and use [`docs/supabase-confirmation-email.html`](docs/supabase-confirmation-email.html) as
+the body. The template follows the language selected in Mesa when the account is created.
+Keep `{{ .ConfirmationURL }}` unchanged so Supabase can verify the account and return to
+the app. New Free-plan projects using Supabase's default email provider may need a custom
+SMTP provider before template editing is enabled.
 
 ### 5. Run Mesa
 
@@ -229,11 +241,11 @@ Pricing and quota behavior can change, so they should be verified before replaci
 
 ## Roadmap
 
-- Account details and sign-out controls
+- Account profile details
 - Password recovery
-- Per-user recipe synchronization with Supabase
-- Row Level Security policies for cloud recipe data
-- Conflict handling between local and cloud changes
+- Recipe-image synchronization with Supabase Storage
+- Recipe sharing with author attribution
+- More advanced conflict handling and offline deletion retries
 - Additional accessibility and localization review
 - Broader automated test coverage
 

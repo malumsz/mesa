@@ -1,0 +1,204 @@
+import Foundation
+import Supabase
+
+struct CloudRecipeSnapshot: Sendable {
+    let id: UUID
+    let authorID: UUID
+    let title: String
+    let summary: String
+    let source: String
+    let tags: [String]
+    let prepTimeMinutes: Int
+    let servings: Int
+    let ingredients: [CloudIngredient]
+    let instructions: [CloudInstruction]
+    let imagePath: String?
+    let isFavorite: Bool
+    let createdAt: Date
+    let updatedAt: Date
+}
+
+struct CloudIngredient: Codable, Sendable {
+    let id: UUID
+    let amount: String
+    let name: String
+}
+
+struct CloudInstruction: Codable, Sendable {
+    let id: UUID
+    let number: Int
+    let text: String
+}
+
+@MainActor
+enum RecipeCloudService {
+    static func fetchCollection(
+        userID: UUID
+    ) async throws -> [CloudRecipeSnapshot] {
+        let client = SupabaseService.client
+        async let recipeRequest: [CloudRecipeRecord] = client
+            .from("recipes")
+            .select()
+            .order("updated_at", ascending: false)
+            .execute()
+            .value
+
+        async let saveRequest: [CloudRecipeSave] = client
+            .from("recipe_saves")
+            .select()
+            .eq("user_id", value: userID)
+            .execute()
+            .value
+
+        let (records, saves) = try await (recipeRequest, saveRequest)
+        let favorites = Dictionary(uniqueKeysWithValues: saves.map { ($0.recipeID, $0.isFavorite) })
+        return records.map { $0.snapshot(isFavorite: favorites[$0.id] ?? false) }
+    }
+
+    static func upsert(
+        _ recipe: Recipe,
+        authorID: UUID
+    ) async throws {
+        let client = SupabaseService.client
+        let payload = CloudRecipeUpsert(recipe: recipe, authorID: authorID)
+        try await client
+            .from("recipes")
+            .upsert(payload, onConflict: "id", returning: .minimal)
+            .execute()
+        try await updateFavorite(recipeID: recipe.id, isFavorite: recipe.isFavorite, userID: authorID)
+    }
+
+    static func updateFavorite(
+        recipeID: UUID,
+        isFavorite: Bool,
+        userID: UUID
+    ) async throws {
+        let client = SupabaseService.client
+        try await client
+            .from("recipe_saves")
+            .update(["is_favorite": isFavorite])
+            .eq("user_id", value: userID)
+            .eq("recipe_id", value: recipeID)
+            .execute()
+    }
+
+    static func delete(
+        recipeID: UUID,
+        authorID: UUID?,
+        userID: UUID
+    ) async throws {
+        let client = SupabaseService.client
+        if authorID == userID {
+            try await client
+                .from("recipes")
+                .delete()
+                .eq("id", value: recipeID)
+                .execute()
+        } else {
+            try await client
+                .from("recipe_saves")
+                .delete()
+                .eq("user_id", value: userID)
+                .eq("recipe_id", value: recipeID)
+                .execute()
+        }
+    }
+}
+
+private struct CloudRecipeRecord: Decodable {
+    let id: UUID
+    let authorID: UUID
+    let title: String
+    let summary: String
+    let source: String
+    let tags: [String]
+    let prepTimeMinutes: Int
+    let servings: Int
+    let ingredients: [CloudIngredient]
+    let instructions: [CloudInstruction]
+    let imagePath: String?
+    let createdAt: Date
+    let updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, summary, source, tags, ingredients, instructions
+        case authorID = "author_id"
+        case prepTimeMinutes = "prep_time_minutes"
+        case servings
+        case imagePath = "image_path"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+
+    func snapshot(isFavorite: Bool) -> CloudRecipeSnapshot {
+        CloudRecipeSnapshot(
+            id: id,
+            authorID: authorID,
+            title: title,
+            summary: summary,
+            source: source,
+            tags: tags,
+            prepTimeMinutes: prepTimeMinutes,
+            servings: servings,
+            ingredients: ingredients,
+            instructions: instructions,
+            imagePath: imagePath,
+            isFavorite: isFavorite,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+private struct CloudRecipeSave: Decodable {
+    let recipeID: UUID
+    let isFavorite: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case recipeID = "recipe_id"
+        case isFavorite = "is_favorite"
+    }
+}
+
+private struct CloudRecipeUpsert: Encodable {
+    let id: UUID
+    let authorID: UUID
+    let title: String
+    let summary: String
+    let source: String
+    let tags: [String]
+    let prepTimeMinutes: Int
+    let servings: Int
+    let ingredients: [CloudIngredient]
+    let instructions: [CloudInstruction]
+    let createdAt: Date
+    let updatedAt: Date
+
+    init(recipe: Recipe, authorID: UUID) {
+        id = recipe.id
+        self.authorID = authorID
+        title = recipe.title
+        summary = recipe.summary
+        source = recipe.source
+        tags = recipe.tags
+        prepTimeMinutes = recipe.prepTimeMinutes
+        servings = recipe.servings
+        ingredients = recipe.ingredients.map {
+            CloudIngredient(id: $0.id, amount: $0.amount, name: $0.name)
+        }
+        instructions = recipe.instructions.map {
+            CloudInstruction(id: $0.id, number: $0.number, text: $0.text)
+        }
+        createdAt = recipe.createdAt
+        updatedAt = recipe.effectiveUpdatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, summary, source, tags, ingredients, instructions
+        case authorID = "author_id"
+        case prepTimeMinutes = "prep_time_minutes"
+        case servings
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+}

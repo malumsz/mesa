@@ -42,6 +42,9 @@ final class Recipe {
     var servings: Int
     var isFavorite: Bool
     var createdAt: Date
+    /// Opcional no armazenamento para permitir migração leve de receitas antigas.
+    var updatedAt: Date?
+    var authorID: UUID?
     @Relationship(deleteRule: .cascade) var ingredients: [Ingredient]
     @Relationship(deleteRule: .cascade) var instructions: [InstructionStep]
 
@@ -56,6 +59,8 @@ final class Recipe {
         servings: Int,
         isFavorite: Bool = false,
         createdAt: Date = Date(),
+        updatedAt: Date = Date(),
+        authorID: UUID? = nil,
         ingredients: [Ingredient] = [],
         instructions: [InstructionStep] = []
     ) {
@@ -69,6 +74,8 @@ final class Recipe {
         self.servings = servings
         self.isFavorite = isFavorite
         self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.authorID = authorID
         self.ingredients = ingredients
         self.instructions = instructions
     }
@@ -80,6 +87,10 @@ final class Recipe {
             return minutes == 0 ? "\(hours)h" : "\(hours)h\(minutes)m"
         }
         return "\(prepTimeMinutes)m"
+    }
+
+    var effectiveUpdatedAt: Date {
+        updatedAt ?? createdAt
     }
 
     func formattedServings(locale: Locale) -> String {

@@ -13,6 +13,7 @@ struct AuthenticationView: View {
 
     @State private var mode: AuthenticationMode = .signIn
     @State private var email = ""
+    @State private var displayName = ""
     @State private var password = ""
     @State private var passwordConfirmation = ""
     @State private var isLoading = false
@@ -52,6 +53,14 @@ struct AuthenticationView: View {
                     }
 
                     VStack(spacing: 14) {
+                        if isSignUp {
+                            TextField(localized("Nome de exibição", fallback: "Display name"), text: $displayName)
+                                .textContentType(.name)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                                .authFieldStyle()
+                        }
+
                         TextField("E-mail", text: $email)
                             .textContentType(.emailAddress)
                             .keyboardType(.emailAddress)
@@ -135,6 +144,15 @@ struct AuthenticationView: View {
     @MainActor
     private func submit() async {
         let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let normalizedDisplayName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if isSignUp, normalizedDisplayName.isEmpty || normalizedDisplayName.count > 50 {
+            showMessage(
+                "Digite um nome de exibição com até 50 caracteres.",
+                fallback: "Enter a display name up to 50 characters long."
+            )
+            return
+        }
 
         guard normalizedEmail.contains("@"), normalizedEmail.contains(".") else {
             showMessage("Digite um e-mail válido.", fallback: "Enter a valid email address.")
@@ -154,7 +172,12 @@ struct AuthenticationView: View {
 
         do {
             if isSignUp {
-                let result = try await authManager.signUp(email: normalizedEmail, password: password)
+                let result = try await authManager.signUp(
+                    email: normalizedEmail,
+                    password: password,
+                    displayName: normalizedDisplayName,
+                    language: locale.language.languageCode?.identifier == "en" ? "en" : "pt-BR"
+                )
                 switch result {
                 case .signedIn:
                     dismiss()

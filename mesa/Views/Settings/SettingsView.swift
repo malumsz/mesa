@@ -44,6 +44,10 @@ struct SettingsView: View {
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
     @State private var isShowingAuthentication = false
+    @State private var isShowingProfileEditor = false
+    @State private var isShowingSignOutConfirmation = false
+    @State private var isSigningOut = false
+    @State private var signOutError: String?
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -52,7 +56,7 @@ struct SettingsView: View {
                     .font(.largeTitle.bold())
                     .foregroundStyle(Color.appTextPrimary)
 
-                accountCard
+                accountSection
 
                 settingsSection("Preferências") {
                     menuRow(
@@ -105,20 +109,84 @@ struct SettingsView: View {
                 .environmentObject(authManager)
                 .environment(\.locale, Locale(identifier: appLanguage))
         }
+        .sheet(isPresented: $isShowingProfileEditor) {
+            ProfileEditorView()
+                .environmentObject(authManager)
+                .environment(\.locale, Locale(identifier: appLanguage))
+        }
+        .confirmationDialog(
+            localized("Sair da conta?", fallback: "Sign out?"),
+            isPresented: $isShowingSignOutConfirmation,
+            titleVisibility: .visible
+        ) {
+            Button(localized("Sair", fallback: "Sign out"), role: .destructive) {
+                Task { await signOut() }
+            }
+            Button(localized("Cancelar", fallback: "Cancel"), role: .cancel) {}
+        } message: {
+            Text(localized(
+                "Você poderá entrar novamente com seu e-mail e senha.",
+                fallback: "You can sign in again with your email and password."
+            ))
+        }
+        .alert(
+            localized("Não foi possível sair", fallback: "Unable to sign out"),
+            isPresented: Binding(
+                get: { signOutError != nil },
+                set: { if !$0 { signOutError = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(signOutError ?? "")
+        }
+    }
+
+    private var accountSection: some View {
+        VStack(spacing: 10) {
+            accountCard
+
+            if authManager.isAuthenticated {
+                Button {
+                    isShowingSignOutConfirmation = true
+                } label: {
+                    HStack(spacing: 10) {
+                        if isSigningOut {
+                            ProgressView().tint(.red)
+                        } else {
+                            Image(systemName: "rectangle.portrait.and.arrow.right")
+                        }
+
+                        Text("Sair da conta")
+                            .fontWeight(.semibold)
+                    }
+                    .foregroundStyle(.red)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(Color.appSurface))
+                }
+                .buttonStyle(.plain)
+                .disabled(isSigningOut)
+            }
+        }
     }
 
     private var accountCard: some View {
         Button {
-            guard !authManager.isAuthenticated else { return }
-            isShowingAuthentication = true
+            if authManager.isAuthenticated {
+                isShowingProfileEditor = true
+            } else {
+                isShowingAuthentication = true
+            }
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 42))
-                    .foregroundStyle(Color.appAccent)
+                ProfileAvatarView(
+                    configuration: authManager.avatarConfiguration,
+                    size: 48
+                )
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Sua conta")
+                    Text(authManager.displayName ?? localized("Sua conta", fallback: "Your account"))
                         .font(.headline)
                         .foregroundStyle(Color.appTextPrimary)
                     accountSubtitle
@@ -159,12 +227,14 @@ struct SettingsView: View {
                 .font(.caption.bold())
                 .foregroundStyle(Color.appTextSecondary)
         case .signedIn:
-            Text("Conectada")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(Color.appAccent)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(Color.appAccent.opacity(0.12)))
+            VStack(alignment: .trailing, spacing: 4) {
+                Text("Editar perfil")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Color.appAccent)
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.appTextSecondary)
+            }
         }
     }
 
@@ -268,6 +338,25 @@ struct SettingsView: View {
     private var appVersion: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
         return version ?? "1.0"
+    }
+
+    @MainActor
+    private func signOut() async {
+        isSigningOut = true
+        defer { isSigningOut = false }
+
+        do {
+            try await authManager.signOut()
+        } catch {
+            signOutError = localized(
+                "Verifique sua conexão e tente novamente.",
+                fallback: "Check your connection and try again."
+            )
+        }
+    }
+
+    private func localized(_ key: String, fallback: String) -> String {
+        AppLocalization.string(key, defaultValue: fallback, locale: locale)
     }
 }
 

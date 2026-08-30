@@ -2,11 +2,22 @@ import Foundation
 import Combine
 import SwiftData
 
+enum RecipeSyncStatus: Equatable {
+    case localOnly
+    case syncing
+    case synced(Date)
+    case failed
+}
+
 @MainActor
 final class RecipeStore: ObservableObject {
     @Published var recipes: [Recipe]
+    @Published private(set) var syncStatus: RecipeSyncStatus = .localOnly
     private let modelContainer: ModelContainer
     private let modelContext: ModelContext
+    private var connectedUserID: UUID?
+    private var activeSyncOperations = 0
+    private var syncEncounteredFailure = false
 
     init(modelContainer: ModelContainer, previewRecipes: [Recipe]? = nil) {
         self.modelContainer = modelContainer
@@ -36,8 +47,10 @@ final class RecipeStore: ObservableObject {
     func toggleFavorite(_ recipe: Recipe) {
         guard recipes.contains(where: { $0.id == recipe.id }) else { return }
         recipe.isFavorite.toggle()
+        recipe.updatedAt = Date()
         saveContext()
         objectWillChange.send()
+        syncFavorite(recipe)
     }
 
     func recipe(with id: UUID) -> Recipe? {
@@ -45,15 +58,20 @@ final class RecipeStore: ObservableObject {
     }
 
     func delete(_ recipe: Recipe) {
+        let recipeID = recipe.id
+        let authorID = recipe.authorID
         recipes.removeAll { $0.id == recipe.id }
         modelContext.delete(recipe)
         saveContext()
+        syncDeletion(recipeID: recipeID, authorID: authorID)
     }
     
     func update(_ recipe: Recipe) {
         if recipes.contains(where: { $0.id == recipe.id }) {
+            recipe.updatedAt = Date()
             saveContext()
             objectWillChange.send()
+            syncRecipe(recipe)
         }
     }
 
@@ -65,9 +83,187 @@ final class RecipeStore: ObservableObject {
         }
 
         modelContext.insert(recipe)
+        if let connectedUserID {
+            recipe.authorID = connectedUserID
+        }
+        recipe.updatedAt = Date()
         recipes.insert(recipe, at: 0)
         saveContext()
+        syncRecipe(recipe)
         return true
+    }
+
+    // MARK: - Sincronização com a conta
+
+    func connectAccount(userID: UUID) async {
+        guard connectedUserID != userID || syncStatus == .failed else { return }
+        connectedUserID = userID
+        beginSync()
+
+        do {
+            let cloudRecipes = try await RecipeCloudService.fetchCollection(userID: userID)
+            let cloudByID = Dictionary(uniqueKeysWithValues: cloudRecipes.map { ($0.id, $0) })
+
+            for snapshot in cloudRecipes {
+                if let localRecipe = recipe(with: snapshot.id) {
+                    if snapshot.updatedAt > localRecipe.effectiveUpdatedAt {
+                        apply(snapshot, to: localRecipe)
+                    } else {
+                        localRecipe.isFavorite = snapshot.isFavorite
+                    }
+                } else {
+                    let recipe = makeRecipe(from: snapshot)
+                    modelContext.insert(recipe)
+                    recipes.append(recipe)
+                }
+            }
+
+            recipes.sort { $0.createdAt > $1.createdAt }
+            saveContext()
+
+            for recipe in recipes {
+                if recipe.authorID == nil {
+                    recipe.authorID = userID
+                    try await RecipeCloudService.upsert(recipe, authorID: userID)
+                } else if recipe.authorID == userID,
+                          let cloud = cloudByID[recipe.id],
+                          recipe.effectiveUpdatedAt > cloud.updatedAt {
+                    try await RecipeCloudService.upsert(recipe, authorID: userID)
+                } else if recipe.authorID == userID, cloudByID[recipe.id] == nil {
+                    try await RecipeCloudService.upsert(recipe, authorID: userID)
+                }
+            }
+
+            saveContext()
+            finishSync(succeeded: true)
+        } catch {
+            print("[RecipeStore] Não foi possível sincronizar as receitas:", error)
+            finishSync(succeeded: false)
+        }
+    }
+
+    func disconnectAccount() {
+        connectedUserID = nil
+        activeSyncOperations = 0
+        syncStatus = .localOnly
+    }
+
+    private func syncRecipe(_ recipe: Recipe) {
+        guard let userID = connectedUserID,
+              recipe.authorID == nil || recipe.authorID == userID else { return }
+        recipe.authorID = userID
+        beginSync()
+
+        Task { @MainActor [weak self] in
+            do {
+                try await RecipeCloudService.upsert(recipe, authorID: userID)
+                self?.finishSync(succeeded: true)
+            } catch {
+                print("[RecipeStore] Não foi possível enviar a receita:", error)
+                self?.finishSync(succeeded: false)
+            }
+        }
+    }
+
+    private func syncFavorite(_ recipe: Recipe) {
+        guard let userID = connectedUserID else { return }
+        beginSync()
+        let recipeID = recipe.id
+        let isFavorite = recipe.isFavorite
+
+        Task { @MainActor [weak self] in
+            do {
+                try await RecipeCloudService.updateFavorite(
+                    recipeID: recipeID,
+                    isFavorite: isFavorite,
+                    userID: userID
+                )
+                self?.finishSync(succeeded: true)
+            } catch {
+                print("[RecipeStore] Não foi possível sincronizar o favorito:", error)
+                self?.finishSync(succeeded: false)
+            }
+        }
+    }
+
+    private func syncDeletion(recipeID: UUID, authorID: UUID?) {
+        guard let userID = connectedUserID else { return }
+        beginSync()
+
+        Task { @MainActor [weak self] in
+            do {
+                try await RecipeCloudService.delete(
+                    recipeID: recipeID,
+                    authorID: authorID,
+                    userID: userID
+                )
+                self?.finishSync(succeeded: true)
+            } catch {
+                print("[RecipeStore] Não foi possível excluir a receita na nuvem:", error)
+                self?.finishSync(succeeded: false)
+            }
+        }
+    }
+
+    private func beginSync() {
+        if activeSyncOperations == 0 {
+            syncEncounteredFailure = false
+        }
+        activeSyncOperations += 1
+        syncStatus = .syncing
+    }
+
+    private func finishSync(succeeded: Bool) {
+        syncEncounteredFailure = syncEncounteredFailure || !succeeded
+        activeSyncOperations = max(0, activeSyncOperations - 1)
+        guard activeSyncOperations == 0 else { return }
+        syncStatus = syncEncounteredFailure ? .failed : .synced(Date())
+    }
+
+    private func makeRecipe(from snapshot: CloudRecipeSnapshot) -> Recipe {
+        Recipe(
+            id: snapshot.id,
+            title: snapshot.title,
+            summary: snapshot.summary,
+            imageName: "fork.knife",
+            source: snapshot.source,
+            tags: snapshot.tags,
+            prepTimeMinutes: snapshot.prepTimeMinutes,
+            servings: snapshot.servings,
+            isFavorite: snapshot.isFavorite,
+            createdAt: snapshot.createdAt,
+            updatedAt: snapshot.updatedAt,
+            authorID: snapshot.authorID,
+            ingredients: snapshot.ingredients.map {
+                Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
+            },
+            instructions: snapshot.instructions.map {
+                InstructionStep(id: $0.id, number: $0.number, text: $0.text)
+            }
+        )
+    }
+
+    private func apply(_ snapshot: CloudRecipeSnapshot, to recipe: Recipe) {
+        let previousIngredients = recipe.ingredients
+        let previousInstructions = recipe.instructions
+        recipe.title = snapshot.title
+        recipe.summary = snapshot.summary
+        recipe.source = snapshot.source
+        recipe.tags = snapshot.tags
+        recipe.prepTimeMinutes = snapshot.prepTimeMinutes
+        recipe.servings = snapshot.servings
+        recipe.isFavorite = snapshot.isFavorite
+        recipe.createdAt = snapshot.createdAt
+        recipe.updatedAt = snapshot.updatedAt
+        recipe.authorID = snapshot.authorID
+        recipe.ingredients = snapshot.ingredients.map {
+            Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
+        }
+        recipe.instructions = snapshot.instructions.map {
+            InstructionStep(id: $0.id, number: $0.number, text: $0.text)
+        }
+        previousIngredients.forEach(modelContext.delete)
+        previousInstructions.forEach(modelContext.delete)
     }
 
     /// Compara o identificador do vídeo, mesmo quando os formatos dos links são diferentes.

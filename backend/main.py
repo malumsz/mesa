@@ -3,6 +3,7 @@ import json
 from typing import Literal
 from urllib.parse import urlparse, parse_qs
 from fastapi import Depends, FastAPI, Header, HTTPException, status
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from youtube_transcript_api import YouTubeTranscriptApi
 from google import genai
@@ -168,6 +169,66 @@ def extract_video_id(url: str) -> str | None:
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "version": app.version}
+
+
+@app.get("/auth/confirmed", response_class=HTMLResponse)
+def email_confirmation_page():
+    """Página intermediária para callbacks de e-mail em navegadores móveis."""
+    return """<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>E-mail confirmado | Mesa</title>
+  <style>
+    :root { color-scheme: light; --bg:#f6f2ea; --card:#fff; --text:#28231f; --muted:#716860; --accent:#d96f4b; }
+    @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#191714; --card:#25221e; --text:#f8f3eb; --muted:#bdb3aa; } }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { width:min(100%,480px); padding:42px 30px; text-align:center; background:var(--card); border-radius:26px; box-shadow:0 14px 45px rgba(52,43,35,.12); }
+    .brand { display:inline-block; padding:12px 17px; border-radius:17px; background:var(--accent); color:white; font-size:25px; font-weight:800; }
+    .icon { margin:28px auto 18px; width:64px; height:64px; display:grid; place-items:center; border-radius:50%; background:#e3f5e8; color:#247a3d; font-size:34px; font-weight:700; }
+    h1 { margin:0 0 12px; font-size:28px; }
+    p { margin:0 auto 28px; color:var(--muted); line-height:1.55; }
+    a { display:inline-block; padding:15px 24px; border-radius:14px; background:var(--accent); color:white; font-weight:700; text-decoration:none; }
+    small { display:block; margin-top:20px; color:var(--muted); line-height:1.45; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">mesa</div>
+    <div class="icon" id="icon">✓</div>
+    <h1 id="title">E-mail confirmado!</h1>
+    <p id="message">Sua conta está pronta. Agora você pode voltar ao Mesa.</p>
+    <a id="open-app" href="mesa://auth-callback">Abrir o Mesa</a>
+    <small id="hint">Se o aplicativo não abrir automaticamente, toque no botão acima.</small>
+  </main>
+  <script>
+    const params = new URLSearchParams(location.hash.slice(1));
+    const query = new URLSearchParams(location.search);
+    const hasError = params.has("error") || params.has("error_code") || query.has("error") || query.has("error_code");
+    const isEnglish = (navigator.language || "").toLowerCase().startsWith("en");
+    const callback = "mesa://auth-callback" + location.search + location.hash;
+    const button = document.getElementById("open-app");
+    button.href = callback;
+
+    if (hasError) {
+      document.getElementById("icon").textContent = "!";
+      document.getElementById("title").textContent = isEnglish ? "Unable to confirm" : "Não foi possível confirmar";
+      document.getElementById("message").textContent = isEnglish ? "This link is invalid or expired. Request a new confirmation email in Mesa." : "Este link é inválido ou expirou. Solicite um novo e-mail de confirmação no Mesa.";
+    } else if (isEnglish) {
+      document.documentElement.lang = "en";
+      document.getElementById("title").textContent = "Email confirmed!";
+      document.getElementById("message").textContent = "Your account is ready. You can now return to Mesa.";
+      button.textContent = "Open Mesa";
+      document.getElementById("hint").textContent = "If the app does not open automatically, tap the button above.";
+    }
+
+    if (!hasError) setTimeout(() => { location.href = callback; }, 700);
+  </script>
+</body>
+</html>"""
 
 
 @app.post(

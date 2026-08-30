@@ -27,6 +27,14 @@ class RecipeImportAPITests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "ok")
 
+    def test_email_confirmation_page_is_public_and_opens_app(self):
+        response = self.client.get("/auth/confirmed")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("text/html", response.headers["content-type"])
+        self.assertIn("E-mail confirmado!", response.text)
+        self.assertIn("mesa://auth-callback", response.text)
+
     def test_private_endpoint_rejects_missing_api_key(self):
         response = self.client.post(
             "/api/import-recipe",
