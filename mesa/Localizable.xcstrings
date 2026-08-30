@@ -67,6 +67,7 @@
       }
     },
     "• %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -279,6 +280,12 @@
         }
       }
     },
+    "Adicionar capturas (até 6)" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add screenshots (up to 6)" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Adicionar capturas (até 6)" } }
+      }
+    },
     "Ainda não possui uma conta? Criar conta" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -342,6 +349,12 @@
             "value" : "Quantidade"
           }
         }
+      }
+    },
+    "Analisar texto e capturas" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Analyze text and screenshots" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Analisar texto e capturas" } }
       }
     },
     "Aparência" : {
@@ -701,7 +714,14 @@
         }
       }
     },
+    "Cole a legenda, ingredientes ou modo de preparo" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste the caption, ingredients, or instructions" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Cole a legenda, ingredientes ou modo de preparo" } }
+      }
+    },
     "Cole o link do YouTube ou TikTok" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -715,6 +735,18 @@
             "value" : "Cole o link do YouTube ou TikTok"
           }
         }
+      }
+    },
+    "Cole o link do YouTube, TikTok, Instagram ou site" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste a YouTube, TikTok, Instagram, or website link" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Cole o link do YouTube, TikTok, Instagram ou site" } }
+      }
+    },
+    "Como esta receita foi criada" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "How this recipe was created" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Como esta receita foi criada" } }
       }
     },
     "Conectada" : {
@@ -1297,6 +1329,12 @@
         }
       }
     },
+    "Escolher vídeo salvo (3 min / 100 MB)" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a saved video (3 min / 100 MB)" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Escolher vídeo salvo (3 min / 100 MB)" } }
+      }
+    },
     "Este nome aparecerá nas receitas que você compartilhar." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1312,6 +1350,12 @@
             "value" : "Este nome aparecerá nas receitas que você compartilhar."
           }
         }
+      }
+    },
+    "Estimado: %@" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Estimated: %@" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Estimado: %@" } }
       }
     },
     "Favorites" : {
@@ -1503,64 +1547,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a valid YouTube or TikTok video link."
+            "value" : "Enter a valid YouTube, TikTok, Instagram, or recipe website link."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Insira um link válido de vídeo do YouTube ou TikTok."
-          }
-        }
-      }
-    },
-    "import.error.video_too_large" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TikTok videos must be no larger than 100 MB."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os vídeos do TikTok devem ter no máximo 100 MB."
-          }
-        }
-      }
-    },
-    "import.error.video_too_long" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "TikTok videos must be no longer than 3 minutes."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os vídeos do TikTok devem ter no máximo 3 minutos."
-          }
-        }
-      }
-    },
-    "import.error.video_unavailable" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This TikTok video could not be accessed. Make sure it is public and try again."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível acessar esse vídeo do TikTok. Confira se ele é público e tente novamente."
+            "value" : "Insira um link válido do YouTube, TikTok, Instagram ou de um site de receitas."
           }
         }
       }
@@ -1616,6 +1609,57 @@
         }
       }
     },
+    "import.error.video_too_large" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported videos must be no larger than 100 MB."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os vídeos importados devem ter no máximo 100 MB."
+          }
+        }
+      }
+    },
+    "import.error.video_too_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imported videos must be no longer than 3 minutes."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os vídeos importados devem ter no máximo 3 minutos."
+          }
+        }
+      }
+    },
+    "import.error.video_unavailable" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This media could not be accessed. Make sure it is public or add text, screenshots, or a saved video."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível acessar essa mídia. Confira se ela é pública ou adicione texto, capturas ou um vídeo salvo."
+          }
+        }
+      }
+    },
     "import.loading" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1631,6 +1675,34 @@
             "value" : "Buscando o vídeo e analisando a receita..."
           }
         }
+      }
+    },
+    "import.loading.instagram" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking the post information available for import..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Verificando as informações da publicação disponíveis para importação..." } }
+      }
+    },
+    "import.loading.tiktok" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking the caption before using the video fallback..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Verificando a legenda antes de usar o vídeo como alternativa..." } }
+      }
+    },
+    "import.loading.website" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reading the structured recipe information on this page..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Lendo as informações estruturadas da receita nesta página..." } }
+      }
+    },
+    "import.loading.youtube" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking the description and captions before analyzing the video..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Verificando a descrição e as legendas antes de analisar o vídeo..." } }
       }
     },
     "Importação com IA" : {
@@ -1666,6 +1738,7 @@
       }
     },
     "Importar de Vídeo" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1679,6 +1752,12 @@
             "value" : "Importar de vídeo"
           }
         }
+      }
+    },
+    "Importar Receita" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Import Recipe" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Importar Receita" } }
       }
     },
     "Ingredient name" : {
@@ -1695,6 +1774,14 @@
             "value" : "Nome do ingrediente"
           }
         }
+      }
+    },
+    "Ingrediente" : {
+      "comment" : "A label for the ingredient field in a recipe.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ingredient" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Ingrediente" } }
       }
     },
     "Ingredientes (%lld)" : {
@@ -1730,6 +1817,7 @@
       }
     },
     "Insira uma URL de vídeo do YouTube ou TikTok para importar os ingredientes e o modo de preparo." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1743,6 +1831,12 @@
             "value" : "Insira uma URL de vídeo do YouTube ou TikTok para importar os ingredientes e o modo de preparo."
           }
         }
+      }
+    },
+    "Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita." : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a YouTube, TikTok, Instagram, or recipe page URL." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita." } }
       }
     },
     "Instruction step" : {
@@ -2229,6 +2323,20 @@
         }
       }
     },
+    "Outras formas de importar" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Other ways to import" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Outras formas de importar" } }
+      }
+    },
+    "Passo" : {
+      "comment" : "A label for the step of a recipe.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Step" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Passo" } }
+      }
+    },
     "Personalize uma característica de cada vez. As cores e o enquadramento são definidos pelo preset Close Up." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2279,6 +2387,12 @@
         }
       }
     },
+    "Preciso de mais informações" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "More information needed" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Preciso de mais informações" } }
+      }
+    },
     "Preferências" : {
       "localizations" : {
         "en" : {
@@ -2327,6 +2441,14 @@
         }
       }
     },
+    "Quantidade" : {
+      "comment" : "A label for the amount of an ingredient.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Quantidade" } }
+      }
+    },
     "Receitas Importadas (%lld)" : {
       "localizations" : {
         "en" : {
@@ -2357,6 +2479,14 @@
             "value" : "Receitas"
           }
         }
+      }
+    },
+    "Resumo" : {
+      "comment" : "A label for the recipe summary.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Summary" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Resumo" } }
       }
     },
     "Rice" : {
@@ -2923,6 +3053,14 @@
             "value" : "Título"
           }
         }
+      }
+    },
+    "Título" : {
+      "comment" : "A label for the recipe title.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Title" } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Título" } }
       }
     },
     "Toque em uma característica para ver e escolher suas opções. As cores e o enquadramento são definidos pelo preset Close Up." : {
