@@ -11,6 +11,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from uuid import UUID
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse, parse_qs, quote
 from urllib.request import Request, urlopen
@@ -962,6 +963,57 @@ def email_confirmation_page():
     }
 
     if (!hasError) setTimeout(() => { location.href = callback; }, 700);
+  </script>
+</body>
+</html>"""
+
+
+@app.get("/share/{share_id}", response_class=HTMLResponse)
+def recipe_share_page(share_id: UUID):
+    """Página pública que entrega um link HTTPS aos mensageiros e abre o app."""
+    deep_link = f"mesa://recipe-share?id={share_id}"
+    return f"""<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta property="og:title" content="Uma receita foi compartilhada com você | Mesa">
+  <meta property="og:description" content="Abra o Mesa para visualizar e salvar esta receita.">
+  <title>Receita compartilhada | Mesa</title>
+  <style>
+    :root {{ color-scheme:light; --bg:#f6f2ea; --card:#fff; --text:#28231f; --muted:#716860; --accent:#f58a1f; }}
+    @media (prefers-color-scheme:dark) {{ :root {{ color-scheme:dark; --bg:#191919; --card:#292929; --text:#fff; --muted:#aaa; }} }}
+    * {{ box-sizing:border-box; }}
+    body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
+    main {{ width:min(100%,480px); padding:42px 30px; text-align:center; background:var(--card); border-radius:26px; box-shadow:0 14px 45px rgba(52,43,35,.12); }}
+    .brand {{ display:inline-block; padding:12px 17px; border-radius:17px; background:var(--accent); color:#202020; font-size:25px; font-weight:800; }}
+    .icon {{ margin:28px auto 18px; width:68px; height:68px; display:grid; place-items:center; border-radius:50%; background:color-mix(in srgb,var(--accent) 20%,transparent); font-size:31px; }}
+    h1 {{ margin:0 0 12px; font-size:28px; }}
+    p {{ margin:0 auto 28px; color:var(--muted); line-height:1.55; }}
+    a {{ display:inline-block; padding:15px 24px; border-radius:14px; background:var(--accent); color:#202020; font-weight:750; text-decoration:none; }}
+    small {{ display:block; margin-top:20px; color:var(--muted); line-height:1.45; }}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="brand">mesa</div>
+    <div class="icon">🍽️</div>
+    <h1 id="title">Uma receita para você</h1>
+    <p id="message">Abra o Mesa para visualizar a receita e decidir se deseja salvá-la.</p>
+    <a id="open-app" href="{deep_link}">Abrir no Mesa</a>
+    <small id="hint">Se o aplicativo não abrir automaticamente, toque no botão acima.</small>
+  </main>
+  <script>
+    const isEnglish = (navigator.language || "").toLowerCase().startsWith("en");
+    if (isEnglish) {{
+      document.documentElement.lang = "en";
+      document.getElementById("title").textContent = "A recipe for you";
+      document.getElementById("message").textContent = "Open Mesa to preview the recipe and choose whether to save it.";
+      document.getElementById("open-app").textContent = "Open in Mesa";
+      document.getElementById("hint").textContent = "If the app does not open automatically, tap the button above.";
+    }}
+    setTimeout(() => {{ location.href = "{deep_link}"; }}, 700);
   </script>
 </body>
 </html>"""

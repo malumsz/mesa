@@ -119,11 +119,22 @@ final class RecipeStore: ObservableObject {
         modelContext.insert(list)
         lists.append(list)
         saveContext()
+        syncList(list)
         return list
     }
 
     @discardableResult
     func renameList(_ list: RecipeList, to name: String) -> Bool {
+        updateList(list, name: name, iconName: list.iconName, colorHex: list.colorHex)
+    }
+
+    @discardableResult
+    func updateList(
+        _ list: RecipeList,
+        name: String,
+        iconName: String,
+        colorHex: String
+    ) -> Bool {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !cleanName.isEmpty,
               !lists.contains(where: {
@@ -132,16 +143,22 @@ final class RecipeStore: ObservableObject {
               }) else { return false }
 
         list.name = cleanName
+        list.iconName = iconName
+        list.colorHex = colorHex
         list.updatedAt = Date()
         saveContext()
         objectWillChange.send()
+        syncList(list)
         return true
     }
 
     func deleteList(_ list: RecipeList) {
+        let listID = list.id
+        let ownerID = list.ownerID
         lists.removeAll { $0.id == list.id }
         modelContext.delete(list)
         saveContext()
+        syncListDeletion(listID: listID, ownerID: ownerID)
     }
 
     func add(_ recipe: Recipe, to list: RecipeList) {
@@ -150,6 +167,7 @@ final class RecipeStore: ObservableObject {
         list.updatedAt = Date()
         saveContext()
         objectWillChange.send()
+        syncList(list)
     }
 
     func remove(_ recipe: Recipe, from list: RecipeList) {
@@ -157,6 +175,18 @@ final class RecipeStore: ObservableObject {
         list.updatedAt = Date()
         saveContext()
         objectWillChange.send()
+        syncList(list)
+    }
+
+    func setRecipes(in list: RecipeList, recipeIDs: Set<UUID>) {
+        let updatedRecipes = recipes.filter { recipeIDs.contains($0.id) }
+        let currentIDs = Set(list.recipes.map(\.id))
+        guard currentIDs != recipeIDs else { return }
+        list.recipes = updatedRecipes
+        list.updatedAt = Date()
+        saveContext()
+        objectWillChange.send()
+        syncList(list)
     }
 
     // MARK: - Sincronização com a conta
@@ -164,11 +194,20 @@ final class RecipeStore: ObservableObject {
     func connectAccount(userID: UUID) async {
         guard connectedUserID != userID || syncStatus == .failed else { return }
         connectedUserID = userID
+        showCachedContentOwned(by: userID)
         beginSync()
 
         do {
             let cloudRecipes = try await RecipeCloudService.fetchCollection(userID: userID)
             let cloudByID = Dictionary(uniqueKeysWithValues: cloudRecipes.map { ($0.id, $0) })
+            let accessibleRecipeIDs = Set(cloudByID.keys)
+
+            // Uma receita de outra pessoa só aparece localmente quando o Supabase
+            // confirma que esta conta a salvou.
+            let allLocalRecipes = try modelContext.fetch(FetchDescriptor<Recipe>())
+            recipes = allLocalRecipes.filter {
+                $0.authorID == nil || accessibleRecipeIDs.contains($0.id)
+            }
 
             for snapshot in cloudRecipes {
                 if let localRecipe = recipe(with: snapshot.id) {
@@ -200,6 +239,8 @@ final class RecipeStore: ObservableObject {
                 }
             }
 
+            try await synchronizeLists(userID: userID)
+
             saveContext()
             finishSync(succeeded: true)
         } catch {
@@ -208,10 +249,48 @@ final class RecipeStore: ObservableObject {
         }
     }
 
+    /// Recarrega a coleção depois de uma operação externa, como salvar por link.
+    func refreshAccount(userID: UUID) async {
+        connectedUserID = nil
+        await connectAccount(userID: userID)
+    }
+
     func disconnectAccount() {
         connectedUserID = nil
         activeSyncOperations = 0
         syncStatus = .localOnly
+        showOnlyUnownedLocalContent()
+    }
+
+    private func showCachedContentOwned(by userID: UUID) {
+        do {
+            let allRecipes = try modelContext.fetch(FetchDescriptor<Recipe>())
+            recipes = allRecipes.filter { $0.authorID == nil || $0.authorID == userID }
+                .sorted { $0.createdAt > $1.createdAt }
+
+            let allLists = try modelContext.fetch(FetchDescriptor<RecipeList>())
+            lists = allLists.filter { $0.ownerID == nil || $0.ownerID == userID }
+                .sorted { $0.createdAt < $1.createdAt }
+        } catch {
+            print("[RecipeStore] Não foi possível filtrar o conteúdo local da conta:", error)
+            recipes = []
+            lists = []
+        }
+    }
+
+    private func showOnlyUnownedLocalContent() {
+        do {
+            let allRecipes = try modelContext.fetch(FetchDescriptor<Recipe>())
+            recipes = allRecipes.filter { $0.authorID == nil }
+                .sorted { $0.createdAt > $1.createdAt }
+
+            let allLists = try modelContext.fetch(FetchDescriptor<RecipeList>())
+            lists = allLists.filter { $0.ownerID == nil }
+                .sorted { $0.createdAt < $1.createdAt }
+        } catch {
+            recipes = []
+            lists = []
+        }
     }
 
     private func syncRecipe(_ recipe: Recipe) {
@@ -269,6 +348,68 @@ final class RecipeStore: ObservableObject {
                 self?.finishSync(succeeded: false)
             }
         }
+    }
+
+    private func syncList(_ list: RecipeList) {
+        guard let userID = connectedUserID,
+              list.ownerID == nil || list.ownerID == userID else { return }
+        list.ownerID = userID
+        beginSync()
+
+        Task { @MainActor [weak self] in
+            do {
+                try await RecipeListCloudService.upsert(list, ownerID: userID)
+                self?.finishSync(succeeded: true)
+            } catch {
+                print("[RecipeStore] Não foi possível enviar a lista:", error)
+                self?.finishSync(succeeded: false)
+            }
+        }
+    }
+
+    private func syncListDeletion(listID: UUID, ownerID: UUID?) {
+        guard let userID = connectedUserID,
+              ownerID == nil || ownerID == userID else { return }
+        beginSync()
+
+        Task { @MainActor [weak self] in
+            do {
+                try await RecipeListCloudService.delete(listID: listID, ownerID: userID)
+                self?.finishSync(succeeded: true)
+            } catch {
+                print("[RecipeStore] Não foi possível excluir a lista na nuvem:", error)
+                self?.finishSync(succeeded: false)
+            }
+        }
+    }
+
+    private func synchronizeLists(userID: UUID) async throws {
+        let cloudLists = try await RecipeListCloudService.fetchLists(userID: userID)
+        let cloudByID = Dictionary(uniqueKeysWithValues: cloudLists.map { ($0.id, $0) })
+
+        for snapshot in cloudLists {
+            if let localList = lists.first(where: { $0.id == snapshot.id }) {
+                if snapshot.updatedAt > localList.updatedAt {
+                    apply(snapshot, to: localList)
+                } else if localList.updatedAt > snapshot.updatedAt {
+                    try await RecipeListCloudService.upsert(localList, ownerID: userID)
+                }
+            } else {
+                let list = makeList(from: snapshot)
+                modelContext.insert(list)
+                lists.append(list)
+            }
+        }
+
+        for list in lists where list.ownerID == nil || list.ownerID == userID {
+            if list.ownerID == nil {
+                list.ownerID = userID
+            }
+            if cloudByID[list.id] == nil {
+                try await RecipeListCloudService.upsert(list, ownerID: userID)
+            }
+        }
+        lists.sort { $0.createdAt < $1.createdAt }
     }
 
     private func beginSync() {
@@ -330,6 +471,29 @@ final class RecipeStore: ObservableObject {
         }
         previousIngredients.forEach(modelContext.delete)
         previousInstructions.forEach(modelContext.delete)
+    }
+
+    private func makeList(from snapshot: CloudRecipeListSnapshot) -> RecipeList {
+        RecipeList(
+            id: snapshot.id,
+            name: snapshot.name,
+            iconName: snapshot.iconName,
+            colorHex: snapshot.colorHex,
+            createdAt: snapshot.createdAt,
+            updatedAt: snapshot.updatedAt,
+            ownerID: snapshot.ownerID,
+            recipes: snapshot.recipeIDs.compactMap { recipe(with: $0) }
+        )
+    }
+
+    private func apply(_ snapshot: CloudRecipeListSnapshot, to list: RecipeList) {
+        list.name = snapshot.name
+        list.iconName = snapshot.iconName
+        list.colorHex = snapshot.colorHex
+        list.createdAt = snapshot.createdAt
+        list.updatedAt = snapshot.updatedAt
+        list.ownerID = snapshot.ownerID
+        list.recipes = snapshot.recipeIDs.compactMap { recipe(with: $0) }
     }
 
     /// Compara o identificador do vídeo, mesmo quando os formatos dos links são diferentes.

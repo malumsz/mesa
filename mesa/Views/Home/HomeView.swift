@@ -6,6 +6,7 @@ struct HomeView: View {
     @EnvironmentObject private var store: RecipeStore
     @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var sharedImportInbox: SharedImportInbox
+    @EnvironmentObject private var recipeShareInbox: RecipeShareInbox
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     @State private var searchText: String = ""
@@ -17,6 +18,7 @@ struct HomeView: View {
     @State private var recipeToDelete: Recipe?
     @State private var showDeleteConfirmation = false
     @State private var selectedRecipeID: UUID?
+    @State private var selectedListID: UUID?
     @State private var sharedImportURL: String?
 
     private var filteredRecipes: [Recipe] {
@@ -53,6 +55,9 @@ struct HomeView: View {
             .navigationDestination(item: $selectedRecipeID) { recipeID in
                 RecipeDetailView(recipeID: recipeID)
             }
+            .navigationDestination(item: $selectedListID) { listID in
+                RecipeListDetailView(listID: listID)
+            }
 
             .confirmationDialog(
                 "Add a Recipe",
@@ -78,6 +83,15 @@ struct HomeView: View {
                     store.add(newRecipe)
                 }
                 .environment(\.locale, Locale(identifier: appLanguage))
+            }
+
+            .sheet(
+                item: $recipeShareInbox.pendingShare,
+                onDismiss: { recipeShareInbox.clear() }
+            ) { share in
+                SharedRecipePreviewView(shareID: share.id) {
+                    recipeShareInbox.clear()
+                }
             }
 
             .confirmationDialog(
@@ -123,6 +137,12 @@ struct HomeView: View {
             recipesList
         case .favorites:
             favoritesList
+        case .lists:
+            RecipeListsView(
+                onOpenAll: { selectedTab = .recipes },
+                onOpenFavorites: { selectedTab = .favorites },
+                onOpenList: { selectedListID = $0 }
+            )
         case .settings:
             SettingsView()
         }

@@ -12,11 +12,27 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		B100000330368B7C0043A98E /* PBXContainerItemProxy */ = {isa = PBXContainerItemProxy; containerPortal = 2AF2450930368B7C0043A98E /* Project object */; proxyType = 1; remoteGlobalIDString = B100001030368B7C0043A98E; remoteInfo = MesaShareExtension; };
+		B100000330368B7C0043A98E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 2AF2450930368B7C0043A98E /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B100001030368B7C0043A98E;
+			remoteInfo = MesaShareExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		B100000430368B7C0043A98E /* Embed Foundation Extensions */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (B100000130368B7C0043A98E /* MesaShareExtension.appex in Embed Foundation Extensions */, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		B100000430368B7C0043A98E /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B100000130368B7C0043A98E /* MesaShareExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -32,7 +48,13 @@
 			);
 			target = 2AF2451030368B7C0043A98E /* mesa */;
 		};
-		B100000530368B7C0043A98E /* Exceptions for MesaShareExtension */ = {isa = PBXFileSystemSynchronizedBuildFileExceptionSet; membershipExceptions = (Info.plist, ); target = B100001030368B7C0043A98E /* MesaShareExtension */; };
+		B100000530368B7C0043A98E /* Exceptions for "MesaShareExtension" folder in "MesaShareExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B100001030368B7C0043A98E /* MesaShareExtension */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -44,7 +66,14 @@
 			path = mesa;
 			sourceTree = "<group>";
 		};
-		B100000630368B7C0043A98E /* MesaShareExtension */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (B100000530368B7C0043A98E /* Exceptions for MesaShareExtension */, ); path = MesaShareExtension; sourceTree = "<group>"; };
+		B100000630368B7C0043A98E /* MesaShareExtension */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B100000530368B7C0043A98E /* Exceptions for "MesaShareExtension" folder in "MesaShareExtension" target */,
+			);
+			path = MesaShareExtension;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -56,7 +85,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B100000730368B7C0043A98E /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B100000730368B7C0043A98E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -109,12 +144,21 @@
 		B100001030368B7C0043A98E /* MesaShareExtension */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = B100001130368B7C0043A98E /* Build configuration list for PBXNativeTarget "MesaShareExtension" */;
-			buildPhases = (B100000B30368B7C0043A98E /* Sources */, B100000730368B7C0043A98E /* Frameworks */, B100000C30368B7C0043A98E /* Resources */, );
-			buildRules = ();
-			dependencies = ();
-			fileSystemSynchronizedGroups = (B100000630368B7C0043A98E /* MesaShareExtension */, );
+			buildPhases = (
+				B100000B30368B7C0043A98E /* Sources */,
+				B100000730368B7C0043A98E /* Frameworks */,
+				B100000C30368B7C0043A98E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B100000630368B7C0043A98E /* MesaShareExtension */,
+			);
 			name = MesaShareExtension;
-			packageProductDependencies = ();
+			packageProductDependencies = (
+			);
 			productName = MesaShareExtension;
 			productReference = B100000230368B7C0043A98E /* MesaShareExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
@@ -132,7 +176,9 @@
 					2AF2451030368B7C0043A98E = {
 						CreatedOnToolsVersion = 26.2;
 					};
-					B100001030368B7C0043A98E = {CreatedOnToolsVersion = 26.2; };
+					B100001030368B7C0043A98E = {
+						CreatedOnToolsVersion = 26.2;
+					};
 				};
 			};
 			buildConfigurationList = 2AF2450C30368B7C0043A98E /* Build configuration list for PBXProject "mesa" */;
@@ -167,7 +213,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B100000C30368B7C0043A98E /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B100000C30368B7C0043A98E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -178,11 +230,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B100000B30368B7C0043A98E /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B100000B30368B7C0043A98E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		B100000A30368B7C0043A98E /* PBXTargetDependency */ = {isa = PBXTargetDependency; target = B100001030368B7C0043A98E /* MesaShareExtension */; targetProxy = B100000330368B7C0043A98E /* PBXContainerItemProxy */; };
+		B100000A30368B7C0043A98E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B100001030368B7C0043A98E /* MesaShareExtension */;
+			targetProxy = B100000330368B7C0043A98E /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -312,6 +374,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = mesa/Info.plist;
@@ -344,6 +407,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = mesa/Info.plist;
@@ -371,12 +435,49 @@
 		};
 		B100001230368B7C0043A98E /* Debug */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MesaShareExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 26.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = malu.mesa.share; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; };
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MesaShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = malu.mesa.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
 			name = Debug;
 		};
 		B100001330368B7C0043A98E /* Release */ = {
 			isa = XCBuildConfiguration;
-			buildSettings = {APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = MesaShareExtension/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 26.2; LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", ); MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = malu.mesa.share; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; };
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MesaShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.2;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = malu.mesa.share;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
@@ -402,7 +503,10 @@
 		};
 		B100001130368B7C0043A98E /* Build configuration list for PBXNativeTarget "MesaShareExtension" */ = {
 			isa = XCConfigurationList;
-			buildConfigurations = (B100001230368B7C0043A98E /* Debug */, B100001330368B7C0043A98E /* Release */, );
+			buildConfigurations = (
+				B100001230368B7C0043A98E /* Debug */,
+				B100001330368B7C0043A98E /* Release */,
+			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};

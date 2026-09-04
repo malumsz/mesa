@@ -18,6 +18,17 @@ struct CloudRecipeSnapshot: Sendable {
     let updatedAt: Date
 }
 
+struct CloudRecipeListSnapshot: Sendable {
+    let id: UUID
+    let ownerID: UUID
+    let name: String
+    let iconName: String
+    let colorHex: String
+    let recipeIDs: [UUID]
+    let createdAt: Date
+    let updatedAt: Date
+}
+
 struct CloudIngredient: Codable, Sendable {
     let id: UUID
     let amount: String
@@ -105,6 +116,66 @@ enum RecipeCloudService {
     }
 }
 
+@MainActor
+enum RecipeListCloudService {
+    static func fetchLists(userID: UUID) async throws -> [CloudRecipeListSnapshot] {
+        let client = SupabaseService.client
+        async let listRequest: [CloudRecipeListRecord] = client
+            .from("recipe_lists")
+            .select()
+            .eq("owner_id", value: userID)
+            .order("created_at", ascending: true)
+            .execute()
+            .value
+
+        async let itemRequest: [CloudRecipeListItem] = client
+            .from("recipe_list_items")
+            .select()
+            .execute()
+            .value
+
+        let (records, items) = try await (listRequest, itemRequest)
+        let recipeIDsByList = Dictionary(grouping: items, by: \.listID)
+            .mapValues { $0.map(\.recipeID) }
+        return records.map { $0.snapshot(recipeIDs: recipeIDsByList[$0.id] ?? []) }
+    }
+
+    static func upsert(_ list: RecipeList, ownerID: UUID) async throws {
+        let client = SupabaseService.client
+        try await client
+            .from("recipe_lists")
+            .upsert(CloudRecipeListUpsert(list: list, ownerID: ownerID), returning: .minimal)
+            .execute()
+
+        // A associação é pequena e substituí-la por completo evita vínculos antigos
+        // quando uma receita é removida da lista em outro aparelho.
+        try await client
+            .from("recipe_list_items")
+            .delete()
+            .eq("list_id", value: list.id)
+            .execute()
+
+        let items = list.recipes.map {
+            CloudRecipeListItemUpsert(listID: list.id, recipeID: $0.id)
+        }
+        if !items.isEmpty {
+            try await client
+                .from("recipe_list_items")
+                .insert(items)
+                .execute()
+        }
+    }
+
+    static func delete(listID: UUID, ownerID: UUID) async throws {
+        try await SupabaseService.client
+            .from("recipe_lists")
+            .delete()
+            .eq("id", value: listID)
+            .eq("owner_id", value: ownerID)
+            .execute()
+    }
+}
+
 private struct CloudRecipeRecord: Decodable {
     let id: UUID
     let authorID: UUID
@@ -157,6 +228,87 @@ private struct CloudRecipeSave: Decodable {
     enum CodingKeys: String, CodingKey {
         case recipeID = "recipe_id"
         case isFavorite = "is_favorite"
+    }
+}
+
+private struct CloudRecipeListRecord: Decodable {
+    let id: UUID
+    let ownerID: UUID
+    let name: String
+    let iconName: String
+    let colorHex: String
+    let createdAt: Date
+    let updatedAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, name
+        case ownerID = "owner_id"
+        case iconName = "icon_name"
+        case colorHex = "color_hex"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+
+    func snapshot(recipeIDs: [UUID]) -> CloudRecipeListSnapshot {
+        CloudRecipeListSnapshot(
+            id: id,
+            ownerID: ownerID,
+            name: name,
+            iconName: iconName,
+            colorHex: colorHex,
+            recipeIDs: recipeIDs,
+            createdAt: createdAt,
+            updatedAt: updatedAt
+        )
+    }
+}
+
+private struct CloudRecipeListItem: Decodable {
+    let listID: UUID
+    let recipeID: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "list_id"
+        case recipeID = "recipe_id"
+    }
+}
+
+private struct CloudRecipeListUpsert: Encodable {
+    let id: UUID
+    let ownerID: UUID
+    let name: String
+    let iconName: String
+    let colorHex: String
+    let createdAt: Date
+    let updatedAt: Date
+
+    init(list: RecipeList, ownerID: UUID) {
+        id = list.id
+        self.ownerID = ownerID
+        name = list.name
+        iconName = list.iconName
+        colorHex = list.colorHex
+        createdAt = list.createdAt
+        updatedAt = list.updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name
+        case ownerID = "owner_id"
+        case iconName = "icon_name"
+        case colorHex = "color_hex"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+}
+
+private struct CloudRecipeListItemUpsert: Encodable {
+    let listID: UUID
+    let recipeID: UUID
+
+    enum CodingKeys: String, CodingKey {
+        case listID = "list_id"
+        case recipeID = "recipe_id"
     }
 }
 

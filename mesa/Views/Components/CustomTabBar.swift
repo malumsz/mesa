@@ -3,12 +3,14 @@ import SwiftUI
 enum AppTab: CaseIterable {
     case recipes
     case favorites
+    case lists
     case settings
 
     var icon: String {
         switch self {
         case .recipes: "fork.knife"
         case .favorites: "heart"
+        case .lists: "folder"
         case .settings: "gearshape"
         }
     }
@@ -17,6 +19,7 @@ enum AppTab: CaseIterable {
         switch self {
         case .recipes: "fork.knife"
         case .favorites: "heart.fill"
+        case .lists: "folder.fill"
         case .settings: "gearshape.fill"
         }
     }
@@ -28,7 +31,7 @@ struct CustomTabBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 ForEach(AppTab.allCases, id: \.self) { tab in
                     tabButton(tab: tab)
                 }
@@ -64,7 +67,7 @@ struct CustomTabBar: View {
             Image(systemName: selectedTab == tab ? tab.selectedIcon : tab.icon)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(selectedTab == tab ? Color.appOnAccent : Color.appTextSecondary)
-                .frame(width: 48, height: 44)
+                .frame(width: 44, height: 44)
                 .background {
                     if selectedTab == tab {
                         Capsule().fill(Color.appAccent)
@@ -79,6 +82,7 @@ struct CustomTabBar: View {
         switch tab {
         case .recipes: AppLocalization.string("tab.recipes", defaultValue: "Recipes")
         case .favorites: AppLocalization.string("tab.favorites", defaultValue: "Favorites")
+        case .lists: AppLocalization.string("tab.lists", defaultValue: "Lists")
         case .settings: AppLocalization.string("tab.settings", defaultValue: "Settings")
         }
     }

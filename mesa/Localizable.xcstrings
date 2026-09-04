@@ -116,6 +116,22 @@
         }
       }
     },
+    "A list with this name already exists." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A list with this name already exists."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já existe uma lista com esse nome."
+          }
+        }
+      }
+    },
     "A recipe from this video is already saved in your collection." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -264,6 +280,38 @@
         }
       }
     },
+    "Add Recipes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add Recipes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar receitas"
+          }
+        }
+      }
+    },
+    "Add recipes using the button above." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add recipes using the button above."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione receitas usando o botão acima."
+          }
+        }
+      }
+    },
     "Add Step %lld" : {
       "localizations" : {
         "en" : {
@@ -282,8 +330,18 @@
     },
     "Adicionar capturas (até 6)" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add screenshots (up to 6)" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Adicionar capturas (até 6)" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add screenshots (up to 6)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar capturas (até 6)"
+          }
+        }
       }
     },
     "Ainda não possui uma conta? Criar conta" : {
@@ -353,8 +411,18 @@
     },
     "Analisar texto e capturas" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Analyze text and screenshots" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Analisar texto e capturas" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analyze text and screenshots"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Analisar texto e capturas"
+          }
+        }
       }
     },
     "Aparência" : {
@@ -515,6 +583,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ativado"
+          }
+        }
+      }
+    },
+    "Automatic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatic"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automáticas"
           }
         }
       }
@@ -716,8 +800,18 @@
     },
     "Cole a legenda, ingredientes ou modo de preparo" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste the caption, ingredients, or instructions" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Cole a legenda, ingredientes ou modo de preparo" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste the caption, ingredients, or instructions"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole a legenda, ingredientes ou modo de preparo"
+          }
+        }
       }
     },
     "Cole o link do YouTube ou TikTok" : {
@@ -739,14 +833,50 @@
     },
     "Cole o link do YouTube, TikTok, Instagram ou site" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste a YouTube, TikTok, Instagram, or website link" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Cole o link do YouTube, TikTok, Instagram ou site" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a YouTube, TikTok, Instagram, or website link"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole o link do YouTube, TikTok, Instagram ou site"
+          }
+        }
+      }
+    },
+    "Color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cor"
+          }
+        }
       }
     },
     "Como esta receita foi criada" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "How this recipe was created" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Como esta receita foi criada" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How this recipe was created"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como esta receita foi criada"
+          }
+        }
       }
     },
     "Conectada" : {
@@ -865,6 +995,55 @@
         }
       }
     },
+    "Create" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar"
+          }
+        }
+      }
+    },
+    "Create a list to organize recipes for any occasion." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a list to organize recipes for any occasion."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie uma lista para organizar receitas para qualquer ocasião."
+          }
+        }
+      }
+    },
+    "Create List" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create List"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar lista"
+          }
+        }
+      }
+    },
     "Criar conta" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -965,6 +1144,38 @@
         }
       }
     },
+    "Delete List" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete List"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluir lista"
+          }
+        }
+      }
+    },
+    "Delete List?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete List?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Excluir lista?"
+          }
+        }
+      }
+    },
     "Delete recipe?" : {
       "localizations" : {
         "en" : {
@@ -1031,6 +1242,22 @@
         }
       }
     },
+    "Done" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concluir"
+          }
+        }
+      }
+    },
     "E-mail" : {
       "localizations" : {
         "en" : {
@@ -1092,6 +1319,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Editar"
+          }
+        }
+      }
+    },
+    "Edit List" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit List"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Editar lista"
           }
         }
       }
@@ -1331,8 +1574,18 @@
     },
     "Escolher vídeo salvo (3 min / 100 MB)" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a saved video (3 min / 100 MB)" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Escolher vídeo salvo (3 min / 100 MB)" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a saved video (3 min / 100 MB)"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolher vídeo salvo (3 min / 100 MB)"
+          }
+        }
       }
     },
     "Este nome aparecerá nas receitas que você compartilhar." : {
@@ -1354,8 +1607,18 @@
     },
     "Estimado: %@" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Estimated: %@" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Estimado: %@" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimado: %@"
+          }
+        }
       }
     },
     "Favorites" : {
@@ -1437,6 +1700,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gerar novas opções"
+          }
+        }
+      }
+    },
+    "Give your list a name, such as Weeknight Dinners or Desserts." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give your list a name, such as Weeknight Dinners or Desserts."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dê um nome à lista, como Jantares da semana ou Sobremesas."
+          }
+        }
+      }
+    },
+    "Icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Icon"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ícone"
           }
         }
       }
@@ -1680,29 +1976,69 @@
     "import.loading.instagram" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking the post information available for import..." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Verificando as informações da publicação disponíveis para importação..." } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the post information available for import..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando as informações da publicação disponíveis para importação..."
+          }
+        }
       }
     },
     "import.loading.tiktok" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking the caption before using the video fallback..." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Verificando a legenda antes de usar o vídeo como alternativa..." } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the caption before using the video fallback..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando a legenda antes de usar o vídeo como alternativa..."
+          }
+        }
       }
     },
     "import.loading.website" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reading the structured recipe information on this page..." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Lendo as informações estruturadas da receita nesta página..." } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reading the structured recipe information on this page..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lendo as informações estruturadas da receita nesta página..."
+          }
+        }
       }
     },
     "import.loading.youtube" : {
       "extractionState" : "manual",
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Checking the description and captions before analyzing the video..." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Verificando a descrição e as legendas antes de analisar o vídeo..." } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checking the description and captions before analyzing the video..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificando a descrição e as legendas antes de analisar o vídeo..."
+          }
+        }
       }
     },
     "Importação com IA" : {
@@ -1756,8 +2092,18 @@
     },
     "Importar Receita" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Import Recipe" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Importar Receita" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import Recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar Receita"
+          }
+        }
       }
     },
     "Ingredient name" : {
@@ -1780,8 +2126,18 @@
       "comment" : "A label for the ingredient field in a recipe.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ingredient" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Ingrediente" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingredient"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ingrediente"
+          }
+        }
       }
     },
     "Ingredientes (%lld)" : {
@@ -1835,8 +2191,18 @@
     },
     "Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita." : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a YouTube, TikTok, Instagram, or recipe page URL." } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita." } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a YouTube, TikTok, Instagram, or recipe page URL."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita."
+          }
+        }
       }
     },
     "Instruction step" : {
@@ -2020,6 +2386,105 @@
         }
       }
     },
+    "List Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome da lista"
+          }
+        }
+      }
+    },
+    "List Not Found" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "List Not Found"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lista não encontrada"
+          }
+        }
+      }
+    },
+    "Lists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lists"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listas"
+          }
+        }
+      }
+    },
+    "lists.all" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All Recipes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as receitas"
+          }
+        }
+      }
+    },
+    "lists.recipe_count.one" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld receita"
+          }
+        }
+      }
+    },
+    "lists.recipe_count.other" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld recipes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld receitas"
+          }
+        }
+      }
+    },
     "Meat" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2049,6 +2514,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modo de preparo (%lld etapas)"
+          }
+        }
+      }
+    },
+    "My Lists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "My Lists"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minhas listas"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome"
           }
         }
       }
@@ -2187,6 +2684,22 @@
         }
       }
     },
+    "New List" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New List"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova lista"
+          }
+        }
+      }
+    },
     "New Recipe" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2232,6 +2745,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma etapa adicionada."
+          }
+        }
+      }
+    },
+    "No Lists Yet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No Lists Yet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma lista ainda"
           }
         }
       }
@@ -2325,16 +2854,36 @@
     },
     "Outras formas de importar" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Other ways to import" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Outras formas de importar" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Other ways to import"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outras formas de importar"
+          }
+        }
       }
     },
     "Passo" : {
       "comment" : "A label for the step of a recipe.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Step" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Passo" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Step"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passo"
+          }
+        }
       }
     },
     "Personalize uma característica de cada vez. As cores e o enquadramento são definidos pelo preset Close Up." : {
@@ -2389,8 +2938,18 @@
     },
     "Preciso de mais informações" : {
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "More information needed" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Preciso de mais informações" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More information needed"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preciso de mais informações"
+          }
+        }
       }
     },
     "Preferências" : {
@@ -2445,8 +3004,18 @@
       "comment" : "A label for the amount of an ingredient.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Amount" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Quantidade" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amount"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantidade"
+          }
+        }
       }
     },
     "Receitas Importadas (%lld)" : {
@@ -2481,12 +3050,38 @@
         }
       }
     },
+    "Remove" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remove"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover"
+          }
+        }
+      }
+    },
     "Resumo" : {
       "comment" : "A label for the recipe summary.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Summary" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Resumo" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Summary"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resumo"
+          }
+        }
       }
     },
     "Rice" : {
@@ -2593,7 +3188,6 @@
       }
     },
     "Save" : {
-      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2938,6 +3532,23 @@
         }
       }
     },
+    "tab.lists" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lists"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Listas"
+          }
+        }
+      }
+    },
     "tab.recipes" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3005,6 +3616,22 @@
         }
       }
     },
+    "The recipes will remain in your collection." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The recipes will remain in your collection."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As receitas continuarão na sua coleção."
+          }
+        }
+      }
+    },
     "The returned recipe could not be interpreted." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3018,6 +3645,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Não foi possível interpretar a receita retornada."
+          }
+        }
+      }
+    },
+    "This List Is Empty" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This List Is Empty"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta lista está vazia"
           }
         }
       }
@@ -3059,8 +3702,18 @@
       "comment" : "A label for the recipe title.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
-        "en" : { "stringUnit" : { "state" : "translated", "value" : "Title" } },
-        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Título" } }
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Title"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Título"
+          }
+        }
       }
     },
     "Toque em uma característica para ver e escolher suas opções. As cores e o enquadramento são definidos pelo preset Close Up." : {
@@ -3145,6 +3798,66 @@
         }
       }
     },
+    "Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique sua conexão e tente novamente."
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar"
+          }
+        }
+      }
+    },
+    "Unable to share recipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to share recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível compartilhar a receita"
+          }
+        }
+      }
+    },
+    "Close" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Fechar" } } } },
+    "Created by" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Created by" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Criada por" } } } },
+    "Loading recipe..." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Loading recipe..." } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Carregando receita..." } } } },
+    "Mesa user" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Mesa user" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Usuário do Mesa" } } } },
+    "Recipe saved" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Recipe saved" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Receita salva" } } } },
+    "Recipe unavailable" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Recipe unavailable" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Receita indisponível" } } } },
+    "Save Recipe" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Save Recipe" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Salvar receita" } } } },
+    "Saved" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Salva" } } } },
+    "Shared Recipe" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Shared Recipe" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Receita compartilhada" } } } },
+    "Sign in to save this recipe to your collection." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in to save this recipe to your collection." } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Entre na sua conta para salvar esta receita na sua coleção." } } } },
+    "This link may be invalid, expired, or revoked." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This link may be invalid, expired, or revoked." } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Este link pode ser inválido, ter expirado ou ter sido revogado." } } } },
+    "Unable to save recipe" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to save recipe" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Não foi possível salvar a receita" } } } },
     "Version %@" : {
       "localizations" : {
         "en" : {

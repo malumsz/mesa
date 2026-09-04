@@ -1,4 +1,5 @@
 import SwiftUI
+import Supabase
 
 enum RecipeDetailSegment: CaseIterable {
     case ingredients
@@ -15,6 +16,7 @@ enum RecipeDetailSegment: CaseIterable {
 struct RecipeDetailView: View {
 
     @EnvironmentObject private var store: RecipeStore
+    @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
@@ -27,6 +29,9 @@ struct RecipeDetailView: View {
 
     @State private var showDeleteConfirmation = false
     @State private var showEditPlaceholder = false
+    @State private var shareableLink: ShareableRecipeLink?
+    @State private var isCreatingShare = false
+    @State private var showShareError = false
 
     init(recipeID: UUID) {
         self.recipeID = recipeID
@@ -163,6 +168,14 @@ struct RecipeDetailView: View {
             EditRecipeView(recipe: recipe)
                 .environment(\.locale, Locale(identifier: appLanguage))
         }
+        .sheet(item: $shareableLink) { link in
+            ActivityShareSheet(items: [link.url])
+        }
+        .alert("Unable to share recipe", isPresented: $showShareError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Check your connection and try again.")
+        }
     }
 
     // MARK: - Navigation Buttons (Fixed Header)
@@ -182,6 +195,13 @@ struct RecipeDetailView: View {
                     : Color.appTextSecondary
             ) {
                 store.toggleFavorite(recipe)
+            }
+
+            if isCreatingShare {
+                ProgressView()
+                    .tint(Color.appAccent)
+                    .frame(width: 44, height: 44)
+                    .background(Circle().fill(Color.appCircleButton))
             }
 
             optionsMenu
@@ -222,6 +242,15 @@ struct RecipeDetailView: View {
 
         Menu {
 
+            if recipe.authorID == authManager.currentUser?.id {
+                Button {
+                    createShareLink()
+                } label: {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                }
+                .disabled(isCreatingShare)
+            }
+
             Button {
                 showEditPlaceholder = true
             } label: {
@@ -244,6 +273,24 @@ struct RecipeDetailView: View {
                     Circle()
                         .fill(Color.appCircleButton)
                 )
+        }
+    }
+
+    private func createShareLink() {
+        guard !isCreatingShare else { return }
+        isCreatingShare = true
+
+        Task {
+            do {
+                let shareID = try await RecipeSharingService.createShare(recipeID: recipe.id)
+                shareableLink = ShareableRecipeLink(
+                    shareID: shareID,
+                    url: RecipeSharingService.publicURL(shareID: shareID)
+                )
+            } catch {
+                showShareError = true
+            }
+            isCreatingShare = false
         }
     }
 

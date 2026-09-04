@@ -7,6 +7,7 @@ struct MesaApp: App {
     @StateObject private var store: RecipeStore
     @StateObject private var authManager: AuthManager
     @StateObject private var sharedImportInbox = SharedImportInbox()
+    @StateObject private var recipeShareInbox = RecipeShareInbox()
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
@@ -29,12 +30,14 @@ struct MesaApp: App {
                 .environmentObject(store)
                 .environmentObject(authManager)
                 .environmentObject(sharedImportInbox)
+                .environmentObject(recipeShareInbox)
                 .modelContainer(modelContainer)
                 .preferredColorScheme(AppAppearance(rawValue: appAppearance)?.colorScheme)
                 .environment(\.locale, Locale(identifier: appLanguage))
                 .id(appLanguage)
                 .onOpenURL { url in
-                    if !sharedImportInbox.handle(url) {
+                    if !sharedImportInbox.handle(url),
+                       !recipeShareInbox.handle(url) {
                         authManager.handleOpenURL(url)
                     }
                 }

@@ -2,7 +2,7 @@ import Foundation
 
 /// Configuração reproduzível do avatar Lorelei no preset Close Up.
 /// As cores e o enquadramento pertencem ao preset e não são editáveis.
-struct AvatarConfiguration: Equatable, Hashable, Sendable {
+struct AvatarConfiguration: Codable, Equatable, Hashable, Sendable {
     static let style = "lorelei"
     static let preset = "close-up"
 
