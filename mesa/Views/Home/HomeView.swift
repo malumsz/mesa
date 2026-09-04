@@ -7,6 +7,7 @@ struct HomeView: View {
     @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var sharedImportInbox: SharedImportInbox
     @EnvironmentObject private var recipeShareInbox: RecipeShareInbox
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
     @State private var searchText: String = ""
@@ -20,6 +21,21 @@ struct HomeView: View {
     @State private var selectedRecipeID: UUID?
     @State private var selectedListID: UUID?
     @State private var sharedImportURL: String?
+    @State private var recommendationDate = Date()
+
+    private var shouldShowRecommendations: Bool {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+            selectedCategory == "See All" &&
+            !store.recipes.isEmpty
+    }
+
+    private var recommendedRecipes: [Recipe] {
+        RecipeRecommendationService.shared.recommendations(
+            from: store.recipes,
+            at: recommendationDate,
+            limit: 3
+        )
+    }
 
     private var filteredRecipes: [Recipe] {
         store.recipes.filter { recipe in
@@ -128,6 +144,11 @@ struct HomeView: View {
             sharedImportURL = sharedImportInbox.consume()
             showingImportFromVideo = true
         }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active {
+                recommendationDate = Date()
+            }
+        }
     }
 
     @ViewBuilder
@@ -172,7 +193,10 @@ struct HomeView: View {
                 Button {
                     selectedRecipeID = recipe.id
                 } label: {
-                    RecipeCardView(recipe: recipe)
+                    RecipeCardView(
+                        recipe: recipe,
+                        currentUserID: authManager.currentUser?.id
+                    )
                         .frame(maxWidth: .infinity)
                 }
                 .frame(maxWidth: .infinity)
@@ -258,7 +282,10 @@ struct HomeView: View {
                     Button {
                         selectedRecipeID = recipe.id
                     } label: {
-                        RecipeCardView(recipe: recipe)
+                        RecipeCardView(
+                            recipe: recipe,
+                            currentUserID: authManager.currentUser?.id
+                        )
                             .frame(maxWidth: .infinity)
                     }
                     .frame(maxWidth: .infinity)
@@ -287,6 +314,16 @@ struct HomeView: View {
         ) {
 
             searchBar
+
+            if shouldShowRecommendations {
+                RecipeRecommendationsView(
+                    recipes: recommendedRecipes,
+                    period: MealPeriod.current(at: recommendationDate),
+                    currentUserID: authManager.currentUser?.id,
+                    onSelect: { selectedRecipeID = $0.id }
+                )
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
 
             categoriesSection
 

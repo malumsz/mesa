@@ -3,6 +3,7 @@ import SwiftUI
 struct RecipeCardView: View {
 
     let recipe: Recipe
+    var currentUserID: UUID? = nil
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -53,7 +54,7 @@ struct RecipeCardView: View {
                     )
                 )
 
-            if recipe.authorID != nil {
+            if recipe.isAuthoredByAnotherUser(than: currentUserID) {
                 RecipeAuthorView(
                     displayName: recipe.authorDisplayName,
                     avatar: recipe.authorAvatarConfiguration,

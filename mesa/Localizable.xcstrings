@@ -280,6 +280,22 @@
         }
       }
     },
+    "Add recipes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add recipes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicionar receitas"
+          }
+        }
+      }
+    },
     "Add Recipes" : {
       "localizations" : {
         "en" : {
@@ -538,6 +554,7 @@
       }
     },
     "As receitas ficam salvas localmente neste aparelho. A sincronização de conta será adicionada junto ao sistema de login." : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -794,6 +811,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alterar foto"
+          }
+        }
+      }
+    },
+    "Check that the video is public and within the supported limits. Temporary provider limits reset automatically, so you can try again later." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check that the video is public and within the supported limits. Temporary provider limits reset automatically, so you can try again later."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confira se o vídeo é público e está dentro dos limites aceitos. Limites temporários dos provedores reiniciam automaticamente, então você pode tentar novamente mais tarde."
           }
         }
       }
@@ -1143,7 +1176,24 @@
         }
       }
     },
+    "Dados" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Data"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados"
+          }
+        }
+      }
+    },
     "Dados e importação" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1454,6 +1504,7 @@
       }
     },
     "Em breve" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1702,6 +1753,22 @@
         }
       }
     },
+    "Feedback e contato" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback & contact"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feedback e contato"
+          }
+        }
+      }
+    },
     "Fetching the video and analyzing the recipe..." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1769,6 +1836,22 @@
         }
       }
     },
+    "Help & Support" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Help & Support"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajuda e suporte"
+          }
+        }
+      }
+    },
     "Icon" : {
       "localizations" : {
         "en" : {
@@ -1785,6 +1868,74 @@
         }
       }
     },
+    "Ideas for a snack" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideas for a snack"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideias para o lanche"
+          }
+        }
+      }
+    },
+    "Ideas for breakfast" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideas for breakfast"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideias para o café da manhã"
+          }
+        }
+      }
+    },
+    "Ideas for dinner" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideas for dinner"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideias para o jantar"
+          }
+        }
+      }
+    },
+    "Ideas for lunch" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideas for lunch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ideias para o almoço"
+          }
+        }
+      }
+    },
     "Idioma do app" : {
       "localizations" : {
         "en" : {
@@ -1797,6 +1948,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Idioma do app"
+          }
+        }
+      }
+    },
+    "If an import does not work" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If an import does not work"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se uma importação não funcionar"
+          }
+        }
+      }
+    },
+    "Import from video" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from video"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar de vídeo"
           }
         }
       }
@@ -2090,6 +2273,7 @@
       }
     },
     "Importação com IA" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2150,6 +2334,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importar Receita"
+          }
+        }
+      }
+    },
+    "In YouTube or TikTok, open the Share menu and choose Mesa to send the video link directly to the importer." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In YouTube or TikTok, open the Share menu and choose Mesa to send the video link directly to the importer."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No YouTube ou TikTok, abra o menu Compartilhar e escolha o Mesa para enviar o link do vídeo diretamente ao importador."
           }
         }
       }
@@ -2385,6 +2585,22 @@
         }
       }
     },
+    "Learn how to get the most out of Mesa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learn how to get the most out of Mesa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprenda a aproveitar melhor o Mesa."
+          }
+        }
+      }
+    },
     "Light" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2545,6 +2761,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carregando receita..."
+          }
+        }
+      }
+    },
+    "Malu Moreira" : {
+      "comment" : "The name of the developer of the app.",
+      "isCommentAutoGenerated" : true
+    },
+    "Mark recipes as favorites and add the same recipe to as many lists as you like." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mark recipes as favorites and add the same recipe to as many lists as you like."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marque receitas como favoritas e adicione a mesma receita a quantas listas quiser."
           }
         }
       }
@@ -2933,6 +3169,38 @@
         }
       }
     },
+    "Open one of your recipes and use its menu to create a link. Recipes saved from another person keep the creator's name and avatar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open one of your recipes and use its menu to create a link. Recipes saved from another person keep the creator's name and avatar."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra uma de suas receitas e use o menu para criar um link. Receitas salvas de outra pessoa mantêm o nome e o avatar de quem as criou."
+          }
+        }
+      }
+    },
+    "Organize your collection" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organize your collection"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organize sua coleção"
+          }
+        }
+      }
+    },
     "Outras formas de importar" : {
       "localizations" : {
         "en" : {
@@ -2967,6 +3235,22 @@
         }
       }
     },
+    "Paste a public YouTube or TikTok link. Mesa analyzes the available audio, description and on-screen information to build the recipe." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paste a public YouTube or TikTok link. Mesa analyzes the available audio, description and on-screen information to build the recipe."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cole o link público de um vídeo do YouTube ou TikTok. O Mesa analisa o áudio, a descrição e as informações visíveis na tela para montar a receita."
+          }
+        }
+      }
+    },
     "Personalize uma característica de cada vez. As cores e o enquadramento são definidos pelo preset Close Up." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2985,6 +3269,7 @@
       }
     },
     "Plano gratuito" : {
+      "extractionState" : "stale",
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3099,6 +3384,22 @@
         }
       }
     },
+    "Questions, ideas or found a problem? Send me a message — your feedback helps improve Mesa." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questions, ideas or found a problem? Send me a message — your feedback helps improve Mesa."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tem alguma dúvida, ideia ou encontrou um problema? Envie uma mensagem — seu feedback ajuda a melhorar o Mesa."
+          }
+        }
+      }
+    },
     "Receitas Importadas (%lld)" : {
       "localizations" : {
         "en" : {
@@ -3143,6 +3444,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Receita indisponível"
+          }
+        }
+      }
+    },
+    "Email address copied": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Email address copied"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Endereço de e-mail copiado"
+          }
+        }
+      }
+    },
+    "No email app is configured. The address was copied so you can paste it into any email app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No email app is configured. The address was copied so you can paste it into any email app."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhum app de e-mail está configurado. O endereço foi copiado para você colar em qualquer app de e-mail."
           }
         }
       }
@@ -3381,6 +3714,22 @@
         }
       }
     },
+    "Send an email" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send an email"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar um e-mail"
+          }
+        }
+      }
+    },
     "Senha" : {
       "localizations" : {
         "en" : {
@@ -3513,6 +3862,38 @@
         }
       }
     },
+    "Share recipes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share recipes"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar receitas"
+          }
+        }
+      }
+    },
+    "Share to Mesa" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share to Mesa"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar com o Mesa"
+          }
+        }
+      }
+    },
     "Shared Recipe" : {
       "localizations" : {
         "en" : {
@@ -3621,6 +4002,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Somente neste aparelho"
+          }
+        }
+      }
+    },
+    "Something quick?" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something quick?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Algo rápido?"
           }
         }
       }
@@ -3788,6 +4186,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tags (separadas por vírgulas)"
+          }
+        }
+      }
+    },
+    "Tap the + button and choose whether to create a recipe manually or import it from a video." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the + button and choose whether to create a recipe manually or import it from a video."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque no botão + e escolha entre criar uma receita manualmente ou importá-la de um vídeo."
           }
         }
       }
@@ -4068,6 +4482,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Você poderá entrar novamente com seu e-mail e senha."
+          }
+        }
+      }
+    },
+    "When you are signed in, your recipes and lists are synchronized with your Mesa account. Wait for the synced indicator before closing the app after a change." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you are signed in, your recipes and lists are synchronized with your Mesa account. Wait for the synced indicator before closing the app after a change."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando você está conectado, suas receitas e listas são sincronizadas com sua conta do Mesa. Após uma alteração, aguarde o indicador de sincronizado antes de fechar o app."
+          }
+        }
+      }
+    },
+    "Your account and sync" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your account and sync"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta e sincronização"
           }
         }
       }

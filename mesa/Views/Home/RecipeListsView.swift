@@ -1,4 +1,5 @@
 import SwiftUI
+import Supabase
 
 struct RecipeListsView: View {
     @EnvironmentObject private var store: RecipeStore
@@ -158,6 +159,7 @@ struct RecipeListsView: View {
 
 struct RecipeListDetailView: View {
     @EnvironmentObject private var store: RecipeStore
+    @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
     let listID: UUID
 
@@ -182,7 +184,10 @@ struct RecipeListDetailView: View {
                     } else {
                         ForEach(list.recipes.sorted { $0.createdAt > $1.createdAt }) { recipe in
                             Button { selectedRecipeID = recipe.id } label: {
-                                RecipeCardView(recipe: recipe)
+                                RecipeCardView(
+                                    recipe: recipe,
+                                    currentUserID: authManager.currentUser?.id
+                                )
                                     .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.plain)

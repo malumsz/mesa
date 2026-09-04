@@ -46,6 +46,7 @@ struct SettingsView: View {
     @State private var isShowingAuthentication = false
     @State private var isShowingProfileEditor = false
     @State private var isShowingSignOutConfirmation = false
+    @State private var isShowingFeedback = false
     @State private var isSigningOut = false
     @State private var signOutError: String?
 
@@ -76,28 +77,30 @@ struct SettingsView: View {
                     )
                 }
 
-                settingsSection("Dados e importação") {
+                settingsSection("Dados") {
                     storageRow
-
-                    divider
-
-                    infoRow(
-                        icon: "sparkles",
-                        title: "Importação com IA",
-                        detail: "Plano gratuito"
-                    )
                 }
 
                 settingsSection("Ajuda") {
-                    infoRow(icon: "questionmark.circle", title: "Ajuda e suporte", detail: "Em breve")
+                    NavigationLink {
+                        HelpSupportView()
+                    } label: {
+                        navigationRow(icon: "questionmark.circle", title: "Ajuda e suporte")
+                    }
+                    .buttonStyle(.plain)
+
+                    divider
+
+                    Button {
+                        isShowingFeedback = true
+                    } label: {
+                        navigationRow(icon: "bubble.left.and.bubble.right", title: "Feedback e contato")
+                    }
+                    .buttonStyle(.plain)
+
                     divider
                     versionRow
                 }
-
-                Text("As receitas ficam salvas localmente neste aparelho. A sincronização de conta será adicionada junto ao sistema de login.")
-                    .font(.footnote)
-                    .foregroundStyle(Color.appTextSecondary)
-                    .padding(.horizontal, 4)
             }
             .padding(.horizontal, 20)
             .padding(.top, 20)
@@ -113,6 +116,13 @@ struct SettingsView: View {
             ProfileEditorView()
                 .environmentObject(authManager)
                 .environment(\.locale, Locale(identifier: appLanguage))
+        }
+        .sheet(isPresented: $isShowingFeedback) {
+            FeedbackContactView()
+                .environment(\.locale, Locale(identifier: appLanguage))
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.hidden)
+                .presentationBackground(Color.appBackground)
         }
         .confirmationDialog(
             localized("Sair da conta?", fallback: "Sign out?"),
@@ -288,6 +298,20 @@ struct SettingsView: View {
                 .foregroundStyle(Color.appTextSecondary)
                 .multilineTextAlignment(.trailing)
         }
+        .padding(.vertical, 14)
+    }
+
+    private func navigationRow(icon: String, title: LocalizedStringKey) -> some View {
+        HStack(spacing: 12) {
+            settingIcon(icon)
+            Text(title)
+                .foregroundStyle(Color.appTextPrimary)
+            Spacer()
+            Image(systemName: "chevron.right")
+                .font(.caption.bold())
+                .foregroundStyle(Color.appTextSecondary)
+        }
+        .contentShape(Rectangle())
         .padding(.vertical, 14)
     }
 

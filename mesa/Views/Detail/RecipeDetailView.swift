@@ -328,7 +328,7 @@ struct RecipeDetailView: View {
                     .truncationMode(.middle)
             }
 
-            if recipe.authorID != nil {
+            if recipe.isAuthoredByAnotherUser(than: authManager.currentUser?.id) {
                 RecipeAuthorView(
                     displayName: recipe.authorDisplayName,
                     avatar: recipe.authorAvatarConfiguration

@@ -105,6 +105,11 @@ final class Recipe {
         return try? JSONDecoder().decode(AvatarConfiguration.self, from: authorAvatarData)
     }
 
+    func isAuthoredByAnotherUser(than currentUserID: UUID?) -> Bool {
+        guard let authorID, let currentUserID else { return false }
+        return authorID != currentUserID
+    }
+
     /// Mantém a URL internamente para detectar importações duplicadas, mas mostra
     /// apenas o nome da plataforma na interface.
     var displaySource: String {
