@@ -328,6 +328,13 @@ struct RecipeDetailView: View {
                     .truncationMode(.middle)
             }
 
+            if recipe.authorID != nil {
+                RecipeAuthorView(
+                    displayName: recipe.authorDisplayName,
+                    avatar: recipe.authorAvatarConfiguration
+                )
+            }
+
             Text(recipe.title)
                 .font(.largeTitle.bold())
                 .foregroundStyle(Color.appTextPrimary)

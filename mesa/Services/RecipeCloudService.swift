@@ -4,6 +4,8 @@ import Supabase
 struct CloudRecipeSnapshot: Sendable {
     let id: UUID
     let authorID: UUID
+    let authorDisplayName: String?
+    let authorAvatar: AvatarConfiguration?
     let title: String
     let summary: String
     let source: String
@@ -61,9 +63,21 @@ enum RecipeCloudService {
             .execute()
             .value
 
-        let (records, saves) = try await (recipeRequest, saveRequest)
+        async let profileRequest: [CloudAuthorProfile] = client
+            .from("profiles")
+            .select("id,display_name,avatar_seed,avatar_hair,avatar_eyes,avatar_eyebrows,avatar_mouth,avatar_nose,avatar_head,avatar_glasses,avatar_earrings,avatar_beard,avatar_freckles,avatar_hair_accessory")
+            .execute()
+            .value
+
+        let (records, saves, profiles) = try await (recipeRequest, saveRequest, profileRequest)
         let favorites = Dictionary(uniqueKeysWithValues: saves.map { ($0.recipeID, $0.isFavorite) })
-        return records.map { $0.snapshot(isFavorite: favorites[$0.id] ?? false) }
+        let profilesByID = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, $0) })
+        return records.map {
+            $0.snapshot(
+                isFavorite: favorites[$0.id] ?? false,
+                author: profilesByID[$0.authorID]
+            )
+        }
     }
 
     static func upsert(
@@ -201,10 +215,12 @@ private struct CloudRecipeRecord: Decodable {
         case updatedAt = "updated_at"
     }
 
-    func snapshot(isFavorite: Bool) -> CloudRecipeSnapshot {
+    func snapshot(isFavorite: Bool, author: CloudAuthorProfile?) -> CloudRecipeSnapshot {
         CloudRecipeSnapshot(
             id: id,
             authorID: authorID,
+            authorDisplayName: author?.displayName,
+            authorAvatar: author?.avatar,
             title: title,
             summary: summary,
             source: source,
@@ -217,6 +233,57 @@ private struct CloudRecipeRecord: Decodable {
             isFavorite: isFavorite,
             createdAt: createdAt,
             updatedAt: updatedAt
+        )
+    }
+}
+
+private struct CloudAuthorProfile: Decodable {
+    let id: UUID
+    let displayName: String?
+    let avatarSeed: String
+    let avatarHair: String
+    let avatarEyes: String
+    let avatarEyebrows: String
+    let avatarMouth: String
+    let avatarNose: String
+    let avatarHead: String
+    let avatarGlasses: String?
+    let avatarEarrings: String?
+    let avatarBeard: String?
+    let avatarFreckles: Bool
+    let avatarHairAccessory: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case displayName = "display_name"
+        case avatarSeed = "avatar_seed"
+        case avatarHair = "avatar_hair"
+        case avatarEyes = "avatar_eyes"
+        case avatarEyebrows = "avatar_eyebrows"
+        case avatarMouth = "avatar_mouth"
+        case avatarNose = "avatar_nose"
+        case avatarHead = "avatar_head"
+        case avatarGlasses = "avatar_glasses"
+        case avatarEarrings = "avatar_earrings"
+        case avatarBeard = "avatar_beard"
+        case avatarFreckles = "avatar_freckles"
+        case avatarHairAccessory = "avatar_hair_accessory"
+    }
+
+    var avatar: AvatarConfiguration {
+        AvatarConfiguration(
+            seed: avatarSeed,
+            hair: avatarHair,
+            eyes: avatarEyes,
+            eyebrows: avatarEyebrows,
+            mouth: avatarMouth,
+            nose: avatarNose,
+            head: avatarHead,
+            glasses: avatarGlasses,
+            earrings: avatarEarrings,
+            beard: avatarBeard,
+            hasFreckles: avatarFreckles,
+            hasHairAccessory: avatarHairAccessory
         )
     }
 }

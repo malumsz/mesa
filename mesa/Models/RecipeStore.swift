@@ -216,6 +216,7 @@ final class RecipeStore: ObservableObject {
                     } else {
                         localRecipe.isFavorite = snapshot.isFavorite
                     }
+                    applyAuthor(from: snapshot, to: localRecipe)
                 } else {
                     let recipe = makeRecipe(from: snapshot)
                     modelContext.insert(recipe)
@@ -441,6 +442,8 @@ final class RecipeStore: ObservableObject {
             createdAt: snapshot.createdAt,
             updatedAt: snapshot.updatedAt,
             authorID: snapshot.authorID,
+            authorDisplayName: snapshot.authorDisplayName,
+            authorAvatarData: encodedAvatar(snapshot.authorAvatar),
             ingredients: snapshot.ingredients.map {
                 Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
             },
@@ -463,6 +466,8 @@ final class RecipeStore: ObservableObject {
         recipe.createdAt = snapshot.createdAt
         recipe.updatedAt = snapshot.updatedAt
         recipe.authorID = snapshot.authorID
+        recipe.authorDisplayName = snapshot.authorDisplayName
+        recipe.authorAvatarData = encodedAvatar(snapshot.authorAvatar)
         recipe.ingredients = snapshot.ingredients.map {
             Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
         }
@@ -471,6 +476,17 @@ final class RecipeStore: ObservableObject {
         }
         previousIngredients.forEach(modelContext.delete)
         previousInstructions.forEach(modelContext.delete)
+    }
+
+    private func encodedAvatar(_ avatar: AvatarConfiguration?) -> Data? {
+        guard let avatar else { return nil }
+        return try? JSONEncoder().encode(avatar)
+    }
+
+    private func applyAuthor(from snapshot: CloudRecipeSnapshot, to recipe: Recipe) {
+        recipe.authorID = snapshot.authorID
+        recipe.authorDisplayName = snapshot.authorDisplayName
+        recipe.authorAvatarData = encodedAvatar(snapshot.authorAvatar)
     }
 
     private func makeList(from snapshot: CloudRecipeListSnapshot) -> RecipeList {

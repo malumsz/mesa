@@ -45,6 +45,8 @@ final class Recipe {
     /// Opcional no armazenamento para permitir migração leve de receitas antigas.
     var updatedAt: Date?
     var authorID: UUID?
+    var authorDisplayName: String?
+    var authorAvatarData: Data?
     var lists: [RecipeList] = []
     @Relationship(deleteRule: .cascade) var ingredients: [Ingredient]
     @Relationship(deleteRule: .cascade) var instructions: [InstructionStep]
@@ -62,6 +64,8 @@ final class Recipe {
         createdAt: Date = Date(),
         updatedAt: Date = Date(),
         authorID: UUID? = nil,
+        authorDisplayName: String? = nil,
+        authorAvatarData: Data? = nil,
         ingredients: [Ingredient] = [],
         instructions: [InstructionStep] = []
     ) {
@@ -77,6 +81,8 @@ final class Recipe {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.authorID = authorID
+        self.authorDisplayName = authorDisplayName
+        self.authorAvatarData = authorAvatarData
         self.ingredients = ingredients
         self.instructions = instructions
     }
@@ -92,6 +98,11 @@ final class Recipe {
 
     var effectiveUpdatedAt: Date {
         updatedAt ?? createdAt
+    }
+
+    var authorAvatarConfiguration: AvatarConfiguration? {
+        guard let authorAvatarData else { return nil }
+        return try? JSONDecoder().decode(AvatarConfiguration.self, from: authorAvatarData)
     }
 
     /// Mantém a URL internamente para detectar importações duplicadas, mas mostra

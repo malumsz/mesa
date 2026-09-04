@@ -798,6 +798,38 @@
         }
       }
     },
+    "Check your connection and try again." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your connection and try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique sua conexão e tente novamente."
+          }
+        }
+      }
+    },
+    "Close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fechar"
+          }
+        }
+      }
+    },
     "Cole a legenda, ingredientes ou modo de preparo" : {
       "localizations" : {
         "en" : {
@@ -1040,6 +1072,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar lista"
+          }
+        }
+      }
+    },
+    "Created by" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Created by"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criada por"
           }
         }
       }
@@ -2485,6 +2533,22 @@
         }
       }
     },
+    "Loading recipe..." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Loading recipe..."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando receita..."
+          }
+        }
+      }
+    },
     "Meat" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -2498,6 +2562,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Carne"
+          }
+        }
+      }
+    },
+    "Mesa user" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesa user"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usuário do Mesa"
           }
         }
       }
@@ -3034,6 +3115,38 @@
         }
       }
     },
+    "Recipe saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe saved"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receita salva"
+          }
+        }
+      }
+    },
+    "Recipe unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recipe unavailable"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receita indisponível"
+          }
+        }
+      }
+    },
     "Recipes" : {
       "localizations" : {
         "en" : {
@@ -3203,6 +3316,38 @@
         }
       }
     },
+    "Save Recipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save Recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar receita"
+          }
+        }
+      }
+    },
+    "Saved" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saved"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salva"
+          }
+        }
+      }
+    },
     "Search recipes" : {
       "localizations" : {
         "en" : {
@@ -3348,6 +3493,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seu nome"
+          }
+        }
+      }
+    },
+    "Share" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Share"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhar"
+          }
+        }
+      }
+    },
+    "Shared Recipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shared Recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Receita compartilhada"
+          }
+        }
+      }
+    },
+    "Sign in to save this recipe to your collection." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign in to save this recipe to your collection."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre na sua conta para salvar esta receita na sua coleção."
           }
         }
       }
@@ -3649,6 +3842,22 @@
         }
       }
     },
+    "This link may be invalid, expired, or revoked." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This link may be invalid, expired, or revoked."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este link pode ser inválido, ter expirado ou ter sido revogado."
+          }
+        }
+      }
+    },
     "This List Is Empty" : {
       "localizations" : {
         "en" : {
@@ -3765,6 +3974,38 @@
         }
       }
     },
+    "Unable to save recipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to save recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar a receita"
+          }
+        }
+      }
+    },
+    "Unable to share recipe" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unable to share recipe"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível compartilhar a receita"
+          }
+        }
+      }
+    },
     "Verificando sessão..." : {
       "localizations" : {
         "en" : {
@@ -3798,66 +4039,6 @@
         }
       }
     },
-    "Check your connection and try again." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Check your connection and try again."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verifique sua conexão e tente novamente."
-          }
-        }
-      }
-    },
-    "Share" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Share"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compartilhar"
-          }
-        }
-      }
-    },
-    "Unable to share recipe" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unable to share recipe"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Não foi possível compartilhar a receita"
-          }
-        }
-      }
-    },
-    "Close" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Fechar" } } } },
-    "Created by" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Created by" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Criada por" } } } },
-    "Loading recipe..." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Loading recipe..." } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Carregando receita..." } } } },
-    "Mesa user" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Mesa user" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Usuário do Mesa" } } } },
-    "Recipe saved" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Recipe saved" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Receita salva" } } } },
-    "Recipe unavailable" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Recipe unavailable" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Receita indisponível" } } } },
-    "Save Recipe" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Save Recipe" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Salvar receita" } } } },
-    "Saved" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Salva" } } } },
-    "Shared Recipe" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Shared Recipe" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Receita compartilhada" } } } },
-    "Sign in to save this recipe to your collection." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sign in to save this recipe to your collection." } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Entre na sua conta para salvar esta receita na sua coleção." } } } },
-    "This link may be invalid, expired, or revoked." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This link may be invalid, expired, or revoked." } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Este link pode ser inválido, ter expirado ou ter sido revogado." } } } },
-    "Unable to save recipe" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unable to save recipe" } }, "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Não foi possível salvar a receita" } } } },
     "Version %@" : {
       "localizations" : {
         "en" : {

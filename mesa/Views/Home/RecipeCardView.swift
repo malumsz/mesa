@@ -43,15 +43,28 @@ struct RecipeCardView: View {
     }
 
     private var imageThumbnail: some View {
-
-        RecipeImage(imageName: recipe.imageName, imageData: recipe.imageData)
-            .frame(width: 110, height: 110)
-            .clipShape(
-                RoundedRectangle(
-                    cornerRadius: 16,
-                    style: .continuous
+        ZStack(alignment: .bottomTrailing) {
+            RecipeImage(imageName: recipe.imageName, imageData: recipe.imageData)
+                .frame(width: 110, height: 110)
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: 16,
+                        style: .continuous
+                    )
                 )
-            )
+
+            if recipe.authorID != nil {
+                RecipeAuthorView(
+                    displayName: recipe.authorDisplayName,
+                    avatar: recipe.authorAvatarConfiguration,
+                    compact: true
+                )
+                .padding(5)
+                .background(Circle().fill(Color.appSurface))
+                .padding(6)
+            }
+        }
+        .frame(width: 110, height: 110)
     }
 
     private var metaRow: some View {
