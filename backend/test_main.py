@@ -89,6 +89,13 @@ class RecipeImportAPITests(unittest.TestCase):
         self.assertEqual(title, "Mesa Chef")
         self.assertEqual(description, "Recipe title and exact ingredient amounts")
 
+    def test_caption_detail_heuristic_requires_amounts_and_preparation(self):
+        self.assertFalse(main.is_detailed_recipe_caption("Delicious dinner recipe!"))
+        self.assertFalse(main.is_detailed_recipe_caption("Use 2 eggs and 100 g flour."))
+        self.assertTrue(main.is_detailed_recipe_caption(
+            "Use 2 eggs, 100 g flour and 1 cup milk. Mix everything, then cook until golden."
+        ))
+
     def test_apify_source_includes_description_and_duration(self):
         response = unittest.mock.MagicMock()
         response.read.return_value = json.dumps([{
@@ -143,6 +150,115 @@ class RecipeImportAPITests(unittest.TestCase):
                 main.fetch_apify_tiktok_source(
                     "https://www.tiktok.com/@mesa/video/1234567890123456789"
                 )
+
+    def test_instagram_actor_disables_paid_add_ons(self):
+        response = unittest.mock.MagicMock()
+        response.read.return_value = json.dumps([{
+            "caption": "2 ovos, 100 g de farinha; misture tudo",
+            "ownerFullName": "Mesa Chef",
+            "videoDuration": 42.5,
+            "videoUrl": "https://scontent-gru2-1.cdninstagram.com/video.mp4",
+        }]).encode()
+        response.__enter__.return_value = response
+
+        with patch.object(main, "urlopen", return_value=response) as opener:
+            source = main.fetch_apify_instagram_source(
+                "https://www.instagram.com/reel/ABC123/"
+            )
+
+        request = opener.call_args.args[0]
+        actor_input = json.loads(request.data)
+        self.assertEqual(actor_input["username"], ["https://www.instagram.com/reel/ABC123/"])
+        self.assertEqual(actor_input["resultsLimit"], 1)
+        self.assertFalse(actor_input["includeTranscript"])
+        self.assertFalse(actor_input["includeDownloadedVideo"])
+        self.assertFalse(actor_input["includeSharesCount"])
+        self.assertEqual(source.author, "Mesa Chef")
+        self.assertEqual(source.duration_seconds, 42.5)
+
+    def test_instagram_actor_rejects_video_longer_than_three_minutes(self):
+        response = unittest.mock.MagicMock()
+        response.read.return_value = json.dumps([{
+            "caption": "Recipe",
+            "videoDuration": 181,
+            "videoUrl": "https://scontent.cdninstagram.com/video.mp4",
+        }]).encode()
+        response.__enter__.return_value = response
+
+        with patch.object(main, "urlopen", return_value=response):
+            with self.assertRaises(main.InstagramVideoTooLongError):
+                main.fetch_apify_instagram_source(
+                    "https://www.instagram.com/reel/ABC123/"
+                )
+
+    def test_instagram_actor_rejects_untrusted_media_host(self):
+        response = unittest.mock.MagicMock()
+        response.read.return_value = json.dumps([{
+            "videoDuration": 30,
+            "videoUrl": "https://malicious.example/video.mp4",
+        }]).encode()
+        response.__enter__.return_value = response
+
+        with patch.object(main, "urlopen", return_value=response):
+            with self.assertRaises(main.InstagramProviderUnavailableError):
+                main.fetch_apify_instagram_source(
+                    "https://www.instagram.com/reel/ABC123/"
+                )
+
+    def test_instagram_download_enforces_size_and_removes_temporary_file(self):
+        source = main.InstagramSource(
+            media_url="https://scontent.cdninstagram.com/video.mp4",
+            author="Chef",
+            description="Recipe",
+            duration_seconds=30,
+        )
+        oversized = unittest.mock.MagicMock()
+        oversized.geturl.return_value = source.media_url
+        oversized.headers = {"Content-Length": str(main.MAX_INSTAGRAM_FILE_BYTES + 1)}
+        oversized.__enter__.return_value = oversized
+        with patch.object(main, "urlopen", return_value=oversized):
+            with self.assertRaises(main.InstagramVideoTooLargeError):
+                with main.downloaded_instagram_video(source):
+                    pass
+
+        downloaded = unittest.mock.MagicMock()
+        downloaded.geturl.return_value = source.media_url
+        downloaded.headers = {}
+        downloaded.read.side_effect = [b"video", b""]
+        downloaded.__enter__.return_value = downloaded
+        with patch.object(main, "urlopen", return_value=downloaded):
+            with main.downloaded_instagram_video(source) as media:
+                temporary_path = media.path
+                self.assertTrue(temporary_path.exists())
+        self.assertFalse(temporary_path.exists())
+
+    def test_instagram_gemini_file_is_removed_after_analysis_failure(self):
+        source = main.InstagramSource(
+            media_url="https://scontent.cdninstagram.com/video.mp4",
+            author="Chef",
+            description="Recipe",
+            duration_seconds=30,
+        )
+        context = unittest.mock.MagicMock()
+        context.__enter__.return_value = main.InstagramMedia(
+            path=main.Path("video.mp4"),
+            author="Chef",
+            description="Recipe",
+        )
+        uploaded = unittest.mock.Mock()
+        uploaded.state = main.types.FileState.ACTIVE
+        uploaded.name = "files/instagram-test"
+        uploaded.uri = "https://generativelanguage.googleapis.com/files/instagram-test"
+        uploaded.mime_type = "video/mp4"
+        gemini_client = unittest.mock.MagicMock()
+        gemini_client.files.upload.return_value = uploaded
+        gemini_client.models.generate_content.side_effect = RuntimeError("analysis failed")
+
+        with patch.object(main, "downloaded_instagram_video", return_value=context):
+            with self.assertRaises(RuntimeError):
+                main.analyze_instagram_recipe(source, "en", gemini_client)
+
+        gemini_client.files.delete.assert_called_once_with(name="files/instagram-test")
 
     def test_invalid_youtube_url_is_rejected(self):
         response = self.client.post(
@@ -298,11 +414,18 @@ class RecipeImportAPITests(unittest.TestCase):
                 servings=2,
                 ingredients=[main.IngredientDTO(amount="2", name="ovos")],
                 instructions=[main.InstructionStepDTO(number=1, text="Misture")],
-            )]
+            )],
         )
         with (
             patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
-            patch.object(main, "fetch_tiktok_metadata", return_value=("Chef", "2 ovos; misture")),
+            patch.object(
+                main,
+                "fetch_tiktok_metadata",
+                return_value=(
+                    "Chef",
+                    "Use 2 ovos, 100 g de farinha e 1 xícara de leite. Misture tudo e cozinhe até dourar.",
+                ),
+            ),
             patch.object(main, "analyze_recipe_content", return_value=recipe),
             patch.object(main, "analyze_tiktok_recipe") as analyzer,
         ):
@@ -420,15 +543,105 @@ class RecipeImportAPITests(unittest.TestCase):
         self.assertEqual(evidence.structured_recipes[0]["name"], "Bolo")
         self.assertIn("Schema.org", evidence.prompt_text())
 
-    def test_instagram_is_recognized_and_requests_user_media(self):
-        with patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()):
+    def test_complete_instagram_caption_skips_video_download(self):
+        source = main.InstagramSource(
+            media_url="https://scontent.cdninstagram.com/video.mp4",
+            author="Chef",
+            description="Use 2 ovos, 100 g de farinha e 1 xícara de leite. Misture tudo e cozinhe até dourar.",
+            duration_seconds=30,
+        )
+        recipe = main.RecipeResponse(
+            recipes=[main.RecipeDTO(
+                title="Omelete", summary="Simples", tags=[], prep_time_minutes=10,
+                servings=1,
+                ingredients=[main.IngredientDTO(amount="2", name="ovos")],
+                instructions=[main.InstructionStepDTO(number=1, text="Misture")],
+            )],
+            source_kind="instagram_metadata",
+        )
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(main, "fetch_apify_instagram_source", return_value=source),
+            patch.object(main, "analyze_recipe_content", return_value=recipe),
+            patch.object(main, "analyze_instagram_recipe") as video_analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://www.instagram.com/reel/ABC123/"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["source_kind"], "instagram_metadata")
+        self.assertTrue(response.json()["used_apify"])
+        video_analyzer.assert_not_called()
+
+    def test_incomplete_instagram_caption_uses_video_once(self):
+        source = main.InstagramSource(
+            media_url="https://scontent.cdninstagram.com/video.mp4",
+            author="Chef",
+            description="Dinner",
+            duration_seconds=30,
+        )
+        incomplete = main.RecipeResponse(recipes=[], status="needs_input")
+        complete = main.RecipeResponse(
+            recipes=[main.RecipeDTO(
+                title="Risoto", summary="Cremoso", tags=[], prep_time_minutes=30,
+                servings=2,
+                ingredients=[main.IngredientDTO(amount="1 xícara", name="arroz")],
+                instructions=[main.InstructionStepDTO(number=1, text="Cozinhe")],
+            )],
+            source_kind="instagram_video",
+            used_apify=True,
+        )
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()) as client,
+            patch.object(main, "fetch_apify_instagram_source", return_value=source) as fetcher,
+            patch.object(main, "analyze_recipe_content", return_value=incomplete),
+            patch.object(main, "analyze_instagram_recipe", return_value=complete) as analyzer,
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://www.instagram.com/reel/ABC123/", "language": "pt-BR"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["source_kind"], "instagram_video")
+        self.assertTrue(response.json()["used_apify"])
+        fetcher.assert_called_once()
+        analyzer.assert_called_once_with(source, "pt-BR", client.return_value)
+
+    def test_unavailable_instagram_reel_requests_user_media(self):
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(
+                main,
+                "fetch_apify_instagram_source",
+                side_effect=main.InstagramProviderUnavailableError,
+            ),
+        ):
+            response = self.client.post(
+                "/api/import-recipe", headers=self.headers,
+                json={"url": "https://www.instagram.com/reel/ABC123/", "language": "en"},
+            )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "needs_input")
+        self.assertEqual(response.json()["source_kind"], "instagram_metadata")
+        self.assertIn("screenshots", response.json()["message"])
+
+    def test_instagram_quota_exhaustion_disables_shared_apify_provider(self):
+        with (
+            patch.object(main, "get_gemini_client", return_value=unittest.mock.Mock()),
+            patch.object(
+                main,
+                "fetch_apify_instagram_source",
+                side_effect=main.InstagramProviderQuotaError,
+            ),
+        ):
             response = self.client.post(
                 "/api/import-recipe", headers=self.headers,
                 json={"url": "https://www.instagram.com/reel/ABC123/"},
             )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["status"], "needs_input")
-        self.assertEqual(response.json()["source_kind"], "instagram_metadata")
+        self.assertFalse(main.is_apify_available())
 
     def test_quota_exhaustion_returns_429(self):
         mock_client = unittest.mock.Mock()

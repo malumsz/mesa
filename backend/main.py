@@ -5,6 +5,7 @@ import tempfile
 import time
 import base64
 import ipaddress
+import re
 import socket
 from html.parser import HTMLParser
 from contextlib import contextmanager
@@ -25,13 +26,16 @@ from google.genai import types
 
 app = FastAPI(
     title="Recipe Import API",
-    version="1.4.0"
+    version="1.5.0"
 )
 
 MAX_TIKTOK_DURATION_SECONDS = 3 * 60
 MAX_TIKTOK_FILE_BYTES = 100 * 1024 * 1024
+MAX_INSTAGRAM_DURATION_SECONDS = 3 * 60
+MAX_INSTAGRAM_FILE_BYTES = 100 * 1024 * 1024
 GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS = 45
 APIFY_TIKTOK_ACTOR = "happy_b~tiktok-video-scraper"
+APIFY_INSTAGRAM_ACTOR = "apify~instagram-reel-scraper"
 APIFY_RESPONSE_MAX_BYTES = 1024 * 1024
 MAX_IMPORT_TEXT_CHARACTERS = 25_000
 MAX_IMPORT_IMAGES = 6
@@ -40,6 +44,7 @@ MAX_WEB_PAGE_BYTES = 2 * 1024 * 1024
 TIKTOK_MEDIA_HOST_SUFFIXES = (
     ".tiktokcdn.com", ".tiktokcdn-us.com", ".tiktokv.com", ".byteoversea.com",
 )
+INSTAGRAM_MEDIA_HOST_SUFFIXES = (".cdninstagram.com", ".fbcdn.net")
 
 def get_gemini_client() -> genai.Client:
     """Cria o cliente somente quando a variável segura estiver configurada."""
@@ -123,7 +128,7 @@ class RecipeResponse(BaseModel):
     status: Literal["complete", "needs_input"] = "complete"
     source_kind: Literal[
         "youtube_transcript", "youtube_video", "tiktok_caption", "tiktok_video",
-        "instagram_metadata", "text", "images", "local_video", "website", "unknown",
+        "instagram_metadata", "instagram_video", "text", "images", "local_video", "website", "unknown",
     ] = "unknown"
     used_apify: bool = False
     missing_fields: list[str] = Field(default_factory=list)
@@ -158,6 +163,17 @@ Instruções:
 6. Em 'source_evidence', liste brevemente quais evidências sustentam a receita (por exemplo: legenda, texto, imagem ou vídeo).
 """
 
+RECIPE_AMOUNT_PATTERN = re.compile(
+    r"(?:\d|[¼½¾⅓⅔])\s*(?:g|kg|ml|l\b|cup|cups|tbsp|tsp|oz|lb|"
+    r"colher|colheres|x[ií]cara|x[ií]caras|grama|gramas|quilo|quilos|ovo|ovos)",
+    re.IGNORECASE,
+)
+RECIPE_ACTION_PATTERN = re.compile(
+    r"\b(?:mistur\w*|adicion\w*|acresc\w*|coz\w*|ass\w*|frit\w*|"
+    r"bata?\w*|blend\w*|mix\w*|add\w*|cook\w*|bake\w*|fry\w*|stir\w*)\b",
+    re.IGNORECASE,
+)
+
 
 def recipe_extraction_prompt(language: str) -> str:
     if language == "en":
@@ -166,6 +182,21 @@ def recipe_extraction_prompt(language: str) -> str:
         language_instruction = "Escreva todos os campos da receita em português do Brasil."
 
     return f"{RECIPE_EXTRACTION_PROMPT}\n7. {language_instruction}"
+
+
+def is_detailed_recipe_caption(text: str) -> bool:
+    """Evita gastar uma chamada de IA em legendas sociais obviamente vagas."""
+    compact = " ".join(text.split())
+    return (
+        len(compact) >= 60
+        and RECIPE_AMOUNT_PATTERN.search(compact) is not None
+        and RECIPE_ACTION_PATTERN.search(compact) is not None
+    )
+
+
+def log_import_timing(platform: str, stage: str, started_at: float) -> None:
+    elapsed_ms = round((time.monotonic() - started_at) * 1000)
+    print(f"[Import Timing] platform={platform} stage={stage} elapsed_ms={elapsed_ms}")
 
 
 def strict_recipe_extraction_prompt(language: str) -> str:
@@ -382,6 +413,22 @@ class TikTokProviderUnavailableError(Exception):
     pass
 
 
+class InstagramVideoTooLongError(Exception):
+    pass
+
+
+class InstagramVideoTooLargeError(Exception):
+    pass
+
+
+class InstagramProviderQuotaError(Exception):
+    pass
+
+
+class InstagramProviderUnavailableError(Exception):
+    pass
+
+
 _apify_disabled_reason: str | None = None
 _apify_disabled_at: float | None = None
 APIFY_CIRCUIT_BREAKER_SECONDS = 15 * 60
@@ -422,6 +469,21 @@ class TikTokSource:
 class TikTokMedia:
     path: Path
     title: str
+    description: str
+
+
+@dataclass(frozen=True)
+class InstagramSource:
+    media_url: str
+    author: str
+    description: str
+    duration_seconds: float | None
+
+
+@dataclass(frozen=True)
+class InstagramMedia:
+    path: Path
+    author: str
     description: str
 
 
@@ -496,9 +558,12 @@ def fetch_tiktok_evidence(url: str) -> VideoEvidence:
     return VideoEvidence(platform="tiktok", author=author, description=caption)
 
 
-def fetch_instagram_evidence(url: str) -> VideoEvidence:
-    """Ponto de extensão: hoje não depende da API autenticada do Instagram."""
-    return VideoEvidence(platform="instagram")
+def fetch_instagram_evidence(source: InstagramSource) -> VideoEvidence:
+    return VideoEvidence(
+        platform="instagram",
+        author=source.author,
+        description=source.description,
+    )
 
 
 def _is_trusted_tiktok_media_url(url: str) -> bool:
@@ -507,6 +572,88 @@ def _is_trusted_tiktok_media_url(url: str) -> bool:
     return parsed.scheme == "https" and any(
         host == suffix[1:] or host.endswith(suffix)
         for suffix in TIKTOK_MEDIA_HOST_SUFFIXES
+    )
+
+
+def _is_trusted_instagram_media_url(url: str) -> bool:
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+    return parsed.scheme == "https" and any(
+        host == suffix[1:] or host.endswith(suffix)
+        for suffix in INSTAGRAM_MEDIA_HOST_SUFFIXES
+    )
+
+
+def fetch_apify_instagram_source(url: str) -> InstagramSource:
+    """Obtém metadados e a URL original sem acionar add-ons pagos do Actor."""
+    token = os.getenv("APIFY_API_TOKEN")
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="O importador do Instagram ainda não foi configurado.",
+        )
+
+    endpoint = (
+        f"https://api.apify.com/v2/acts/{APIFY_INSTAGRAM_ACTOR}/"
+        "run-sync-get-dataset-items?timeout=35&memory=256"
+    )
+    actor_input = {
+        "username": [url],
+        "resultsLimit": 1,
+        "includeTranscript": False,
+        "includeDownloadedVideo": False,
+        "includeSharesCount": False,
+    }
+    request = Request(
+        endpoint,
+        data=json.dumps(actor_input).encode("utf-8"),
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+            "User-Agent": "Mesa/1.0",
+        },
+        method="POST",
+    )
+
+    try:
+        with urlopen(request, timeout=40) as response:
+            raw_payload = response.read(APIFY_RESPONSE_MAX_BYTES + 1)
+    except HTTPError as error:
+        if error.code in {402, 429}:
+            disable_apify(f"http_{error.code}")
+            raise InstagramProviderQuotaError from error
+        raise InstagramProviderUnavailableError from error
+    except (URLError, TimeoutError) as error:
+        raise InstagramProviderUnavailableError from error
+
+    if len(raw_payload) > APIFY_RESPONSE_MAX_BYTES:
+        raise InstagramProviderUnavailableError
+
+    try:
+        payload = json.loads(raw_payload)
+        item = payload[0]
+        if item.get("error"):
+            raise InstagramProviderUnavailableError
+    except (json.JSONDecodeError, IndexError, KeyError, TypeError) as error:
+        raise InstagramProviderUnavailableError from error
+
+    try:
+        duration = item.get("videoDuration")
+        duration_seconds = float(duration) if duration is not None else None
+    except (TypeError, ValueError) as error:
+        raise InstagramProviderUnavailableError from error
+    if duration_seconds and duration_seconds > MAX_INSTAGRAM_DURATION_SECONDS:
+        raise InstagramVideoTooLongError
+
+    media_url = str(item.get("videoUrl") or "")
+    if media_url and not _is_trusted_instagram_media_url(media_url):
+        raise InstagramProviderUnavailableError
+
+    return InstagramSource(
+        media_url=media_url,
+        author=str(item.get("ownerFullName") or item.get("ownerUsername") or ""),
+        description=str(item.get("caption") or ""),
+        duration_seconds=duration_seconds,
     )
 
 
@@ -670,6 +817,109 @@ def analyze_tiktok_recipe(
                 gemini_client.files.delete(name=uploaded_file.name)
             except Exception as error:
                 print("[TikTok File Cleanup Error]:", str(error))
+
+
+@contextmanager
+def downloaded_instagram_video(source: InstagramSource):
+    """Baixa a URL original do Reel uma vez e sempre remove o arquivo local."""
+    if not source.media_url:
+        raise InstagramProviderUnavailableError
+
+    with tempfile.TemporaryDirectory(prefix="mesa-instagram-") as directory:
+        video_path = Path(directory) / "video.mp4"
+        request = Request(source.media_url, headers={"User-Agent": "Mesa/1.0"})
+        try:
+            with urlopen(request, timeout=25) as response:
+                final_url = response.geturl()
+                if not _is_trusted_instagram_media_url(final_url):
+                    raise InstagramProviderUnavailableError
+
+                content_length = response.headers.get("Content-Length")
+                if content_length and int(content_length) > MAX_INSTAGRAM_FILE_BYTES:
+                    raise InstagramVideoTooLargeError
+
+                downloaded_bytes = 0
+                with video_path.open("wb") as video_file:
+                    while chunk := response.read(1024 * 1024):
+                        downloaded_bytes += len(chunk)
+                        if downloaded_bytes > MAX_INSTAGRAM_FILE_BYTES:
+                            raise InstagramVideoTooLargeError
+                        video_file.write(chunk)
+        except (InstagramVideoTooLargeError, InstagramProviderUnavailableError):
+            raise
+        except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+            raise InstagramProviderUnavailableError from error
+
+        if not video_path.exists() or video_path.stat().st_size == 0:
+            raise InstagramProviderUnavailableError
+
+        yield InstagramMedia(
+            path=video_path,
+            author=source.author,
+            description=source.description,
+        )
+
+
+def analyze_instagram_recipe(
+    source: InstagramSource,
+    language: str,
+    gemini_client: genai.Client,
+) -> RecipeResponse:
+    """Analisa o Reel e remove os arquivos temporários local e remoto."""
+    uploaded_file = None
+    try:
+        with downloaded_instagram_video(source) as media:
+            mime_type = mimetypes.guess_type(media.path.name)[0] or "video/mp4"
+            uploaded_file = gemini_client.files.upload(
+                file=media.path,
+                config={"mime_type": mime_type},
+            )
+
+            deadline = time.monotonic() + GEMINI_FILE_PROCESSING_TIMEOUT_SECONDS
+            while uploaded_file.state == types.FileState.PROCESSING:
+                if time.monotonic() >= deadline:
+                    raise TimeoutError("O Gemini demorou demais para processar o vídeo.")
+                time.sleep(1)
+                uploaded_file = gemini_client.files.get(name=uploaded_file.name)
+
+            if uploaded_file.state == types.FileState.FAILED:
+                raise ValueError("O Gemini não conseguiu processar o vídeo.")
+
+            response = gemini_client.models.generate_content(
+                model=os.getenv("GEMINI_MODEL", "gemini-3.6-flash"),
+                contents=types.Content(
+                    parts=[
+                        types.Part.from_uri(
+                            file_uri=uploaded_file.uri,
+                            mime_type=uploaded_file.mime_type or mime_type,
+                            media_resolution=types.PartMediaResolutionLevel.MEDIA_RESOLUTION_HIGH,
+                        ),
+                        types.Part(text=(
+                            recipe_extraction_prompt(language)
+                            + "\n\nUse the Instagram caption as additional evidence. "
+                            "It may contain exact ingredients or measurements that are not spoken aloud. "
+                            "Reconcile it with the video and do not invent missing information."
+                            f"\nInstagram author: {media.author or '(not provided)'}"
+                            f"\nInstagram caption: {media.description or '(not provided)'}"
+                        )),
+                    ]
+                ),
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=RecipeResponse,
+                    temperature=0.1,
+                ),
+            )
+            result = normalize_completeness(recipe_response_from_gemini(response))
+            result.source_kind = "instagram_video"
+            result.used_apify = True
+            return result
+    finally:
+        if uploaded_file is not None and uploaded_file.name:
+            try:
+                gemini_client.files.delete(name=uploaded_file.name)
+            except Exception as error:
+                print("[Instagram File Cleanup Error]:", str(error))
 
 
 def analyze_recipe_content(
@@ -1142,8 +1392,14 @@ def import_recipe(request: ImportRecipeRequest):
                 return media_fallback_response(partial, request.language, "youtube")
 
         if is_tiktok:
+            stage_started = time.monotonic()
             evidence = fetch_tiktok_evidence(clean_url)
-            partial = analyze_lightweight_video_evidence(evidence, request.language, gemini_client)
+            log_import_timing("tiktok", "metadata", stage_started)
+            partial = None
+            if is_detailed_recipe_caption(evidence.description):
+                stage_started = time.monotonic()
+                partial = analyze_lightweight_video_evidence(evidence, request.language, gemini_client)
+                log_import_timing("tiktok", "caption_analysis", stage_started)
             if partial is not None and partial.status == "complete":
                 return partial
 
@@ -1151,7 +1407,9 @@ def import_recipe(request: ImportRecipeRequest):
                 return tiktok_fallback_response(partial, request.language)
 
             try:
+                stage_started = time.monotonic()
                 video_result = analyze_tiktok_recipe(clean_url, request.language, gemini_client)
+                log_import_timing("tiktok", "video_analysis", stage_started)
                 video_result.source_kind = "tiktok_video"
                 video_result.used_apify = True
                 return normalize_completeness(video_result)
@@ -1167,11 +1425,39 @@ def import_recipe(request: ImportRecipeRequest):
                 return tiktok_fallback_response(partial, request.language)
 
         if is_instagram:
-            evidence = fetch_instagram_evidence(clean_url)
-            partial = analyze_lightweight_video_evidence(evidence, request.language, gemini_client)
-            if partial is not None and partial.status == "complete":
-                return partial
-            return media_fallback_response(partial, request.language, "instagram")
+            if not is_apify_available():
+                return media_fallback_response(None, request.language, "instagram")
+
+            partial = None
+            try:
+                stage_started = time.monotonic()
+                source = fetch_apify_instagram_source(clean_url)
+                log_import_timing("instagram", "metadata", stage_started)
+                evidence = fetch_instagram_evidence(source)
+                if is_detailed_recipe_caption(evidence.description):
+                    stage_started = time.monotonic()
+                    partial = analyze_lightweight_video_evidence(evidence, request.language, gemini_client)
+                    log_import_timing("instagram", "caption_analysis", stage_started)
+                if partial is not None and partial.status == "complete":
+                    partial.used_apify = True
+                    return partial
+
+                if not source.media_url:
+                    return media_fallback_response(partial, request.language, "instagram")
+                stage_started = time.monotonic()
+                result = analyze_instagram_recipe(source, request.language, gemini_client)
+                log_import_timing("instagram", "video_analysis", stage_started)
+                return result
+            except (
+                InstagramVideoTooLongError,
+                InstagramVideoTooLargeError,
+                InstagramProviderQuotaError,
+                InstagramProviderUnavailableError,
+            ) as error:
+                if isinstance(error, InstagramProviderQuotaError):
+                    disable_apify("quota")
+                print("[Instagram Fallback]:", type(error).__name__)
+                return media_fallback_response(partial, request.language, "instagram")
 
         if is_website:
             web_evidence = fetch_recipe_web_content(clean_url)

@@ -6,13 +6,13 @@ The project is designed as a small, zero-cost application. Its current services 
 
 ## Project status
 
-Mesa is under active development. The main recipe experience, local persistence, AI-assisted YouTube and TikTok import, localization, account authentication, profiles, and the initial cloud recipe synchronization are working. Recipe-image synchronization is still in progress.
+Mesa is under active development. The main recipe experience, local persistence, AI-assisted social video import, localization, account authentication, profiles, and the initial cloud recipe synchronization are working. Recipe-image synchronization is still in progress.
 
 ## Features
 
 - Create, edit, and delete recipes.
 - Store recipes, ingredients, instructions, images, and favorites locally with SwiftData.
-- Import structured recipes from public YouTube and TikTok videos through a protected backend.
+- Import structured recipes from public YouTube, TikTok, and Instagram videos through a protected backend.
 - Generate imported recipe content in either English or Brazilian Portuguese.
 - Search recipes and filter them by category.
 - Prevent duplicate imports from the same video.
