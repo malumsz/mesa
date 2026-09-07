@@ -512,14 +512,15 @@ final class RecipeStore: ObservableObject {
         list.recipes = snapshot.recipeIDs.compactMap { recipe(with: $0) }
     }
 
-    /// Compara o identificador do vídeo, mesmo quando os formatos dos links são diferentes.
+    /// Compara a identidade canônica da fonte, ignorando variações de compartilhamento
+    /// e parâmetros de rastreamento que não alteram o conteúdo da receita.
     func containsImportedRecipe(from sourceURL: String) -> Bool {
-        guard let candidateID = Self.videoIdentity(from: sourceURL) else {
+        guard let candidateID = Self.sourceIdentity(from: sourceURL) else {
             return false
         }
 
         return recipes.contains { recipe in
-            Self.videoIdentity(from: recipe.source) == candidateID
+            Self.sourceIdentity(from: recipe.source) == candidateID
         }
     }
 
@@ -616,34 +617,84 @@ final class RecipeStore: ObservableObject {
         }
 
         let pathParts = components.path.split(separator: "/").map(String.init)
-        if pathParts.count >= 2, ["shorts", "embed"].contains(pathParts[0]) {
+        if pathParts.count >= 2, ["shorts", "embed", "live"].contains(pathParts[0]) {
             return pathParts[1]
         }
 
         return nil
     }
 
-    private static func videoIdentity(from value: String) -> String? {
+    private static func sourceIdentity(from value: String) -> String? {
         let cleanValue = value.trimmingCharacters(in: .whitespacesAndNewlines)
         if let youtubeID = youtubeVideoID(from: cleanValue) {
             return "youtube:\(youtubeID)"
         }
 
         guard let components = URLComponents(string: cleanValue),
-              let host = components.host?.lowercased(),
-              ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"].contains(host) else {
+              ["http", "https"].contains(components.scheme?.lowercased() ?? ""),
+              let rawHost = components.host?.lowercased(), !rawHost.isEmpty else {
             return nil
         }
 
+        let host = rawHost.hasPrefix("www.") ? String(rawHost.dropFirst(4)) : rawHost
         let pathParts = components.path.split(separator: "/").map(String.init)
-        if let videoIndex = pathParts.firstIndex(of: "video"),
-           pathParts.indices.contains(videoIndex + 1) {
-            return "tiktok:\(pathParts[videoIndex + 1])"
+
+        if ["tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"].contains(host) {
+            if let videoIndex = pathParts.firstIndex(of: "video"),
+               pathParts.indices.contains(videoIndex + 1) {
+                return "tiktok:\(pathParts[videoIndex + 1])"
+            }
+
+            // Links curtos não contêm o ID público até serem redirecionados, mas
+            // cópias do mesmo link curto ainda devem ser reconhecidas.
+            let normalizedPath = components.path
+                .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            return normalizedPath.isEmpty ? nil : "tiktok-short:\(host)/\(normalizedPath)"
         }
 
-        // Links curtos não contêm o ID público até serem redirecionados.
-        let normalizedPath = components.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        return normalizedPath.isEmpty ? nil : "tiktok-short:\(host)/\(normalizedPath)"
+        if ["instagram.com", "m.instagram.com"].contains(host),
+           pathParts.count >= 2,
+           ["p", "reel", "reels", "tv"].contains(pathParts[0].lowercased()) {
+            return "instagram:\(pathParts[1])"
+        }
+
+        var normalizedPath = components.percentEncodedPath
+        while normalizedPath.count > 1, normalizedPath.hasSuffix("/") {
+            normalizedPath.removeLast()
+        }
+        if normalizedPath.isEmpty { normalizedPath = "/" }
+
+        let ignoredQueryNames: Set<String> = [
+            "fbclid", "gclid", "igshid", "mc_cid", "mc_eid", "ref",
+            "ref_src", "share", "shared", "source", "si",
+        ]
+        let meaningfulQuery = (components.queryItems ?? [])
+            .filter { item in
+                let name = item.name.lowercased()
+                return !name.hasPrefix("utm_") && !ignoredQueryNames.contains(name)
+            }
+            .sorted {
+                if $0.name == $1.name { return ($0.value ?? "") < ($1.value ?? "") }
+                return $0.name < $1.name
+            }
+            .map { item in
+                let name = item.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? item.name
+                guard let value = item.value, !value.isEmpty else { return name }
+                let encoded = value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+                return "\(name)=\(encoded)"
+            }
+            .joined(separator: "&")
+
+        let port: String
+        if let value = components.port,
+           !((components.scheme?.lowercased() == "https" && value == 443) ||
+             (components.scheme?.lowercased() == "http" && value == 80)) {
+            port = ":\(value)"
+        } else {
+            port = ""
+        }
+        let querySuffix = meaningfulQuery.isEmpty ? "" : "?\(meaningfulQuery)"
+        return "web:\(host)\(port)\(normalizedPath)\(querySuffix)"
     }
 }
 

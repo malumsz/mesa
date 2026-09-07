@@ -2023,13 +2023,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A recipe from this video is already saved in your collection."
+            "value" : "A recipe from this link is already saved in your collection."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma receita desse vídeo já está salva na sua coleção."
+            "value" : "Uma receita deste link já está salva na sua coleção."
           }
         }
       }

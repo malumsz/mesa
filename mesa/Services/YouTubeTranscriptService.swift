@@ -29,7 +29,7 @@ enum RecipeImportError: LocalizedError {
         case .invalidVideoURL:
             return AppLocalization.string("import.error.invalid_url", defaultValue: "Enter a valid YouTube, TikTok, Instagram, or recipe website link.")
         case .duplicateRecipe:
-            return AppLocalization.string("import.error.duplicate", defaultValue: "A recipe from this video is already saved in your collection.")
+            return AppLocalization.string("import.error.duplicate", defaultValue: "A recipe from this link is already saved in your collection.")
         case .videoTooLong:
             return AppLocalization.string("import.error.video_too_long", defaultValue: "Imported videos must be no longer than 3 minutes.")
         case .videoTooLarge:

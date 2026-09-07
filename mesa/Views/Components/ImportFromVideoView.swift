@@ -242,6 +242,12 @@ struct ImportFromVideoView: View {
 
                 try Task.checkCancellation()
                 await MainActor.run {
+                    if self.store.containsImportedRecipe(from: self.urlText) {
+                        self.errorMessage = RecipeImportError.duplicateRecipe.localizedDescription
+                        self.isLoading = false
+                        self.importTask = nil
+                        return
+                    }
                     self.importedRecipes = outcome.recipes
                     self.importOutcome = outcome
                     self.isLoading = false
