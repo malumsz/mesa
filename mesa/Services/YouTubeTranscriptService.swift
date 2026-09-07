@@ -194,17 +194,49 @@ final class YouTubeTranscriptService {
         return try await performImport(request, sourceURL: sourceURL)
     }
 
-    func importLocalVideo(fileURL: URL, userID: UUID) async throws -> RecipeImportOutcome {
+    func importLocalVideo(
+        fileURL: URL,
+        userID: UUID,
+        progress: @MainActor @escaping (LocalVideoImportStage) -> Void
+    ) async throws -> RecipeImportOutcome {
         let values = try fileURL.resourceValues(forKeys: [.fileSizeKey])
         guard (values.fileSize ?? 0) <= 100 * 1024 * 1024 else {
             throw RecipeImportError.videoTooLarge
         }
+
+        progress(.extractingEvidence)
+        let evidence = try await LocalVideoEvidenceExtractor.extract(
+            from: fileURL,
+            language: currentLanguage
+        )
+        if !evidence.isEmpty {
+            progress(.analyzingEvidence)
+            let evidenceOutcome = try await importContent(
+                text: evidence.recognizedText,
+                imageDataURLs: evidence.imageDataURLs,
+                sourceURL: "local-video"
+            )
+            if !evidenceOutcome.needsInput, !evidenceOutcome.recipes.isEmpty {
+                return evidenceOutcome
+            }
+        }
+
+        progress(.reducingVideo)
+        let reducedURL = await LocalVideoEvidenceExtractor.makeReducedVideoCopy(from: fileURL)
+        let uploadURL = reducedURL ?? fileURL
+        defer {
+            if let reducedURL {
+                try? FileManager.default.removeItem(at: reducedURL)
+            }
+        }
+
+        progress(.uploadingVideoFallback)
         let session = try await SupabaseService.client.auth.session
-        let fileExtension = fileURL.pathExtension.lowercased()
+        let fileExtension = uploadURL.pathExtension.lowercased()
         let storagePath = "\(userID.uuidString)/\(UUID().uuidString).\(fileExtension)"
         try await SupabaseService.client.storage
             .from("recipe-imports")
-            .upload(storagePath, fileURL: fileURL, options: FileOptions(contentType: videoContentType(fileExtension)))
+            .upload(storagePath, fileURL: uploadURL, options: FileOptions(contentType: videoContentType(fileExtension)))
 
         var request = makeRequest(path: "/api/import-uploaded-video")
         request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")

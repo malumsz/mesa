@@ -320,7 +320,41 @@ struct ImportFromVideoView: View {
             let asset = AVURLAsset(url: url)
             let duration = try await asset.load(.duration).seconds
             guard duration <= 180 else { throw RecipeImportError.videoTooLong }
-            return try await YouTubeTranscriptService.shared.importLocalVideo(fileURL: url, userID: userID)
+            return try await YouTubeTranscriptService.shared.importLocalVideo(
+                fileURL: url,
+                userID: userID
+            ) { stage in
+                loadingStatusText = localVideoLoadingMessage(for: stage)
+            }
+        }
+    }
+
+    private func localVideoLoadingMessage(for stage: LocalVideoImportStage) -> String {
+        switch stage {
+        case .extractingEvidence:
+            return AppLocalization.string(
+                "import.loading.local.extracting",
+                defaultValue: "Reading text and selecting useful frames on this device...",
+                locale: locale
+            )
+        case .analyzingEvidence:
+            return AppLocalization.string(
+                "import.loading.local.evidence",
+                defaultValue: "Trying the extracted text and frames first...",
+                locale: locale
+            )
+        case .reducingVideo:
+            return AppLocalization.string(
+                "import.loading.local.reducing",
+                defaultValue: "Preparing a smaller temporary video on this device...",
+                locale: locale
+            )
+        case .uploadingVideoFallback:
+            return AppLocalization.string(
+                "import.loading.local.video",
+                defaultValue: "More detail is needed. Analyzing the temporary video...",
+                locale: locale
+            )
         }
     }
 

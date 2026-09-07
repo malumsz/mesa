@@ -2221,6 +2221,34 @@
         }
       }
     },
+    "import.loading.local.evidence" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Trying the extracted text and frames first..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Tentando primeiro o texto e os frames extraídos..." } }
+      }
+    },
+    "import.loading.local.extracting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reading text and selecting useful frames on this device..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Lendo textos e selecionando frames úteis neste dispositivo..." } }
+      }
+    },
+    "import.loading.local.reducing" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Preparing a smaller temporary video on this device..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "Preparando um vídeo temporário menor neste dispositivo..." } }
+      }
+    },
+    "import.loading.local.video" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "More detail is needed. Analyzing the temporary video..." } },
+        "pt-BR" : { "stringUnit" : { "state" : "translated", "value" : "São necessários mais detalhes. Analisando o vídeo temporário..." } }
+      }
+    },
     "import.loading.tiktok" : {
       "extractionState" : "manual",
       "localizations" : {
