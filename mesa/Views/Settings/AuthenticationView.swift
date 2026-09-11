@@ -19,6 +19,7 @@ struct AuthenticationView: View {
     @State private var isLoading = false
     @State private var message: String?
     @State private var isShowingMessage = false
+    @State private var confirmationEmail: String?
 
     private var isSignUp: Bool { mode == .signUp }
 
@@ -138,6 +139,25 @@ struct AuthenticationView: View {
             .alert(message ?? "", isPresented: $isShowingMessage) {
                 Button("OK", role: .cancel) {}
             }
+            .fullScreenCover(
+                isPresented: Binding(
+                    get: { confirmationEmail != nil },
+                    set: { if !$0 { confirmationEmail = nil } }
+                )
+            ) {
+                MesaStatusOverlay(
+                    kind: .email,
+                    title: localized("Confira seu e-mail", fallback: "Check your email"),
+                    message: localized(
+                        "Enviamos um link de confirmação. Toque nele para ativar sua conta no Mesa.",
+                        fallback: "We sent you a confirmation link. Tap it to activate your Mesa account."
+                    ),
+                    detail: confirmationEmail,
+                    buttonTitle: localized("Voltar para entrar", fallback: "Back to sign in")
+                ) {
+                    confirmationEmail = nil
+                }
+            }
         }
     }
 
@@ -185,10 +205,7 @@ struct AuthenticationView: View {
                     mode = .signIn
                     password = ""
                     passwordConfirmation = ""
-                    showMessage(
-                        "Enviamos um link de confirmação para o seu e-mail.",
-                        fallback: "We sent a confirmation link to your email."
-                    )
+                    confirmationEmail = normalizedEmail
                 }
             } else {
                 try await authManager.signIn(email: normalizedEmail, password: password)

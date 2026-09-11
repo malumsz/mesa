@@ -8,6 +8,7 @@ struct MesaApp: App {
     @StateObject private var authManager: AuthManager
     @StateObject private var sharedImportInbox = SharedImportInbox()
     @StateObject private var recipeShareInbox = RecipeShareInbox()
+    @State private var isShowingSplash = true
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
     @AppStorage("appLanguage") private var appLanguage = AppLanguage.portugueseBrazil.rawValue
 
@@ -35,23 +36,43 @@ struct MesaApp: App {
                 .preferredColorScheme(AppAppearance(rawValue: appAppearance)?.colorScheme)
                 .environment(\.locale, Locale(identifier: appLanguage))
                 .id(appLanguage)
+                .overlay {
+                    ZStack {
+                        if authManager.callbackNotice != nil {
+                            MesaStatusOverlay(
+                                kind: callbackStatusKind,
+                                title: callbackAlertTitle,
+                                message: callbackAlertMessage,
+                                buttonTitle: localized("Continuar", fallback: "Continue")
+                            ) {
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    authManager.dismissCallbackNotice()
+                                }
+                            }
+                            .zIndex(90)
+                        }
+
+                        if isShowingSplash {
+                            AnimatedSplashView {
+                                isShowingSplash = false
+                            }
+                            .zIndex(100)
+                        }
+                    }
+                }
                 .onOpenURL { url in
                     if !sharedImportInbox.handle(url),
                        !recipeShareInbox.handle(url) {
                         authManager.handleOpenURL(url)
                     }
                 }
-                .alert(
-                    callbackAlertTitle,
-                    isPresented: Binding(
-                        get: { authManager.callbackNotice != nil },
-                        set: { if !$0 { authManager.dismissCallbackNotice() } }
-                    )
-                ) {
-                    Button("OK") { authManager.dismissCallbackNotice() }
-                } message: {
-                    Text(callbackAlertMessage)
-                }
+        }
+    }
+
+    private var callbackStatusKind: MesaStatusKind {
+        switch authManager.callbackNotice {
+        case .emailConfirmed: .success
+        case .confirmationFailed, nil: .error
         }
     }
 

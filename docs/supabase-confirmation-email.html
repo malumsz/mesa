@@ -1,31 +1,48 @@
 <!doctype html>
 <html lang="pt-BR">
-  <body style="margin:0;padding:0;background:#f6f2ea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#28231f">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f2ea;padding:32px 16px">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <meta name="supported-color-schemes" content="light">
+    <title>Confirme seu e-mail no Mesa</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#FFF7EC;color:#28231F;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif">
+    <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent">Confirme seu endereço de e-mail para concluir a criação da sua conta no Mesa.</div>
+
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFF7EC" style="width:100%;background-color:#FFF7EC">
       <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:24px;overflow:hidden;box-shadow:0 8px 30px rgba(52,43,35,.08)">
+        <td align="center" style="padding:34px 14px">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#FFFDF9" style="width:100%;max-width:540px;background-color:#FFFDF9;border:1px solid #F3DCC3;border-radius:32px;overflow:hidden;box-shadow:0 18px 45px rgba(94,55,20,.12)">
             <tr>
-              <td align="center" style="padding:40px 32px 18px">
-                <div style="display:inline-block;background:#d96f4b;color:#fff;border-radius:18px;padding:13px 18px;font-size:26px;font-weight:800;letter-spacing:-1px">mesa</div>
+              <td align="center" bgcolor="#EE8620" style="padding:34px 28px 38px;background-color:#EE8620">
+                <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:0 auto">
+                  <tr>
+                    <td align="center" bgcolor="#FFF7EC" style="padding:7px;background-color:#FFF7EC;border-radius:25px">
+                      <img src="https://mesa-puce.vercel.app/assets/mesa-email-icon.png?v=bowl-1" width="88" height="88" alt="Mesa" style="display:block;width:88px;height:88px;border:0;border-radius:20px">
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:16px 0 0;color:#FFFFFF;font-family:'Arial Rounded MT Bold','Trebuchet MS',Arial,sans-serif;font-size:34px;font-weight:800;line-height:1;letter-spacing:-1.5px">mesa</p>
               </td>
             </tr>
             <tr>
-              <td align="center" style="padding:0 36px 42px">
+              <td align="center" bgcolor="#FFFDF9" style="padding:31px 34px 42px;background-color:#FFFDF9">
                 {{ if eq .Data.language "en" }}
-                  <h1 style="margin:12px 0 12px;font-size:28px;line-height:1.2">Your table is ready</h1>
-                  <p style="margin:0 0 28px;color:#6f665f;font-size:16px;line-height:1.6">Confirm your email address to finish creating your Mesa account.</p>
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d96f4b;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;padding:15px 28px;border-radius:14px">Confirm my email</a>
-                  <p style="margin:30px 0 0;color:#91877f;font-size:13px;line-height:1.5">If you did not create this account, you can safely ignore this email.</p>
+                  <h1 style="margin:0 0 13px;color:#28231F;font-family:'Arial Rounded MT Bold','Trebuchet MS',Arial,sans-serif;font-size:30px;line-height:1.18;letter-spacing:-0.7px">One last step</h1>
+                  <p style="margin:0 auto 27px;max-width:390px;color:#746A61;font-size:16px;line-height:1.65">Confirm your email to open your space and start keeping your favorite recipes together.</p>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:0 auto"><tr><td align="center" bgcolor="#EE8620" style="background-color:#EE8620;border-radius:17px"><a href="{{ .ConfirmationURL }}" style="display:block;padding:17px 24px;color:#FFFFFF;font-size:16px;font-weight:750;line-height:20px;text-decoration:none">Confirm my email&nbsp;&nbsp;→</a></td></tr></table>
+                  <p style="margin:27px auto 0;max-width:390px;color:#958A80;font-size:12px;line-height:1.6">This confirmation link is personal. If you didn't create a Mesa account, simply ignore this message.</p>
                 {{ else }}
-                  <h1 style="margin:12px 0 12px;font-size:28px;line-height:1.2">Sua mesa está pronta</h1>
-                  <p style="margin:0 0 28px;color:#6f665f;font-size:16px;line-height:1.6">Confirme seu endereço de e-mail para concluir a criação da sua conta no Mesa.</p>
-                  <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#d96f4b;color:#ffffff;text-decoration:none;font-size:16px;font-weight:700;padding:15px 28px;border-radius:14px">Confirmar meu e-mail</a>
-                  <p style="margin:30px 0 0;color:#91877f;font-size:13px;line-height:1.5">Se você não criou esta conta, pode ignorar este e-mail com segurança.</p>
+                  <h1 style="margin:0 0 13px;color:#28231F;font-family:'Arial Rounded MT Bold','Trebuchet MS',Arial,sans-serif;font-size:30px;line-height:1.18;letter-spacing:-0.7px">Só falta um passo</h1>
+                  <p style="margin:0 auto 27px;max-width:390px;color:#746A61;font-size:16px;line-height:1.65">Confirme seu e-mail para abrir seu espaço e começar a guardar suas receitas favoritas.</p>
+                  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="width:100%;margin:0 auto"><tr><td align="center" bgcolor="#EE8620" style="background-color:#EE8620;border-radius:17px"><a href="{{ .ConfirmationURL }}" style="display:block;padding:17px 24px;color:#FFFFFF;font-size:16px;font-weight:750;line-height:20px;text-decoration:none">Confirmar meu e-mail&nbsp;&nbsp;→</a></td></tr></table>
+                  <p style="margin:27px auto 0;max-width:390px;color:#958A80;font-size:12px;line-height:1.6">Este link de confirmação é pessoal. Se você não criou uma conta no Mesa, basta ignorar esta mensagem.</p>
                 {{ end }}
               </td>
             </tr>
           </table>
+          <p style="margin:18px 0 0;color:#A19488;font-size:11px;line-height:1.5;letter-spacing:1px;text-transform:uppercase">Feito para a sua mesa</p>
         </td>
       </tr>
     </table>

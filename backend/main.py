@@ -17,7 +17,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse, parse_qs, quote
 from urllib.request import Request, urlopen
 from fastapi import Depends, FastAPI, Header, HTTPException, status
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
 from youtube_transcript_api import YouTubeTranscriptApi
 from google import genai
@@ -1153,9 +1153,55 @@ def analyze_local_video(path: Path, language: str, gemini_client: genai.Client) 
 
 # --- Endpoints ---
 
+MESA_LOGO_SVG = (Path(__file__).resolve().parent / "assets" / "mesa-logo.svg").read_text(encoding="utf-8")
+
 @app.get("/api/health")
 def health_check():
     return {"status": "ok", "version": app.version}
+
+
+@app.get("/assets/mesa-email-icon.png", include_in_schema=False)
+def mesa_email_icon():
+    """Ícone público, pequeno e estável para clientes de e-mail."""
+    icon_path = Path(__file__).resolve().parent / "assets" / "mesa-email-icon.png"
+    return FileResponse(
+        icon_path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@app.get("/assets/mesa-utensils.png", include_in_schema=False)
+def mesa_utensils_icon():
+    """Ícone Lucide rasterizado para compatibilidade com clientes de e-mail."""
+    icon_path = Path(__file__).resolve().parent / "assets" / "mesa-utensils.png"
+    return FileResponse(
+        icon_path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@app.get("/assets/mesa-email-divider.png", include_in_schema=False)
+def mesa_email_divider():
+    """Divisor rasterizado que preserva a sobreposição no Gmail e Outlook."""
+    divider_path = Path(__file__).resolve().parent / "assets" / "mesa-email-divider.png"
+    return FileResponse(
+        divider_path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@app.get("/assets/mesa-email-hero.png", include_in_schema=False)
+def mesa_email_hero():
+    """Cabeçalho indivisível para renderização consistente em clientes de e-mail."""
+    hero_path = Path(__file__).resolve().parent / "assets" / "mesa-email-hero.png"
+    return FileResponse(
+        hero_path,
+        media_type="image/png",
+        headers={"Cache-Control": "public, max-age=3600"},
+    )
 
 
 @app.get("/auth/confirmed", response_class=HTMLResponse)
@@ -1169,22 +1215,24 @@ def email_confirmation_page():
   <meta name="color-scheme" content="light dark">
   <title>E-mail confirmado | Mesa</title>
   <style>
-    :root { color-scheme: light; --bg:#f6f2ea; --card:#fff; --text:#28231f; --muted:#716860; --accent:#d96f4b; }
-    @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#191714; --card:#25221e; --text:#f8f3eb; --muted:#bdb3aa; } }
+    :root { color-scheme:light; --bg:#fff7ec; --card:#fffdf9; --text:#28231f; --muted:#746a61; --accent:#ee8620; --success:#3e8651; }
+    @media (prefers-color-scheme:dark) { :root { color-scheme:dark; --bg:#1f1a15; --card:#2a241e; --text:#fff8ef; --muted:#bdb3aa; } }
     * { box-sizing:border-box; }
-    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
-    main { width:min(100%,480px); padding:42px 30px; text-align:center; background:var(--card); border-radius:26px; box-shadow:0 14px 45px rgba(52,43,35,.12); }
-    .brand { display:inline-block; padding:12px 17px; border-radius:17px; background:var(--accent); color:white; font-size:25px; font-weight:800; }
-    .icon { margin:28px auto 18px; width:64px; height:64px; display:grid; place-items:center; border-radius:50%; background:#e3f5e8; color:#247a3d; font-size:34px; font-weight:700; }
-    h1 { margin:0 0 12px; font-size:28px; }
-    p { margin:0 auto 28px; color:var(--muted); line-height:1.55; }
-    a { display:inline-block; padding:15px 24px; border-radius:14px; background:var(--accent); color:white; font-weight:700; text-decoration:none; }
+    body { margin:0; min-height:100vh; display:grid; place-items:center; padding:22px; background:radial-gradient(circle at 50% 0,#fffdf8 0,var(--bg) 52%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { width:min(100%,460px); padding:34px 28px 38px; text-align:center; background:var(--card); border:1px solid rgba(238,134,32,.1); border-radius:30px; box-shadow:0 18px 55px rgba(76,51,27,.11); }
+    .brand { width:64px; height:64px; margin:auto; border-radius:17px; overflow:hidden; background:var(--accent); box-shadow:0 10px 25px rgba(238,134,32,.22); }
+    .brand svg { width:100%; height:100%; display:block; }
+    .icon { margin:28px auto 20px; width:72px; height:72px; display:grid; place-items:center; border-radius:50%; background:rgba(62,134,81,.12); color:var(--success); font-size:34px; font-weight:800; }
+    main.error .icon { background:rgba(199,70,52,.12); color:#c74634; }
+    h1 { margin:0 0 12px; font-size:30px; line-height:1.15; letter-spacing:-.7px; }
+    p { margin:0 auto 30px; max-width:350px; color:var(--muted); line-height:1.6; }
+    a { display:block; padding:16px 24px; border-radius:17px; background:var(--accent); color:white; font-weight:750; text-decoration:none; box-shadow:0 8px 20px rgba(238,134,32,.18); }
     small { display:block; margin-top:20px; color:var(--muted); line-height:1.45; }
   </style>
 </head>
 <body>
   <main>
-    <div class="brand">mesa</div>
+    <div class="brand">__MESA_LOGO__</div>
     <div class="icon" id="icon">✓</div>
     <h1 id="title">E-mail confirmado!</h1>
     <p id="message">Sua conta está pronta. Agora você pode voltar ao Mesa.</p>
@@ -1201,6 +1249,7 @@ def email_confirmation_page():
     button.href = callback;
 
     if (hasError) {
+      document.querySelector("main").classList.add("error");
       document.getElementById("icon").textContent = "!";
       document.getElementById("title").textContent = isEnglish ? "Unable to confirm" : "Não foi possível confirmar";
       document.getElementById("message").textContent = isEnglish ? "This link is invalid or expired. Request a new confirmation email in Mesa." : "Este link é inválido ou expirou. Solicite um novo e-mail de confirmação no Mesa.";
@@ -1215,7 +1264,7 @@ def email_confirmation_page():
     if (!hasError) setTimeout(() => { location.href = callback; }, 700);
   </script>
 </body>
-</html>"""
+</html>""".replace("__MESA_LOGO__", MESA_LOGO_SVG)
 
 
 @app.get("/share/{share_id}", response_class=HTMLResponse)
@@ -1232,23 +1281,24 @@ def recipe_share_page(share_id: UUID):
   <meta property="og:description" content="Abra o Mesa para visualizar e salvar esta receita.">
   <title>Receita compartilhada | Mesa</title>
   <style>
-    :root {{ color-scheme:light; --bg:#f6f2ea; --card:#fff; --text:#28231f; --muted:#716860; --accent:#f58a1f; }}
-    @media (prefers-color-scheme:dark) {{ :root {{ color-scheme:dark; --bg:#191919; --card:#292929; --text:#fff; --muted:#aaa; }} }}
+    :root {{ color-scheme:light; --bg:#fff7ec; --card:#fffdf9; --text:#28231f; --muted:#746a61; --accent:#ee8620; }}
+    @media (prefers-color-scheme:dark) {{ :root {{ color-scheme:dark; --bg:#1f1a15; --card:#2a241e; --text:#fff8ef; --muted:#bdb3aa; }} }}
     * {{ box-sizing:border-box; }}
-    body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:24px; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
-    main {{ width:min(100%,480px); padding:42px 30px; text-align:center; background:var(--card); border-radius:26px; box-shadow:0 14px 45px rgba(52,43,35,.12); }}
-    .brand {{ display:inline-block; padding:12px 17px; border-radius:17px; background:var(--accent); color:#202020; font-size:25px; font-weight:800; }}
-    .icon {{ margin:28px auto 18px; width:68px; height:68px; display:grid; place-items:center; border-radius:50%; background:color-mix(in srgb,var(--accent) 20%,transparent); font-size:31px; }}
-    h1 {{ margin:0 0 12px; font-size:28px; }}
-    p {{ margin:0 auto 28px; color:var(--muted); line-height:1.55; }}
-    a {{ display:inline-block; padding:15px 24px; border-radius:14px; background:var(--accent); color:#202020; font-weight:750; text-decoration:none; }}
+    body {{ margin:0; min-height:100vh; display:grid; place-items:center; padding:22px; background:radial-gradient(circle at 50% 0,#fffdf8 0,var(--bg) 52%); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }}
+    main {{ width:min(100%,460px); padding:34px 28px 38px; text-align:center; background:var(--card); border:1px solid rgba(238,134,32,.1); border-radius:30px; box-shadow:0 18px 55px rgba(76,51,27,.11); }}
+    .brand {{ width:64px; height:64px; margin:auto; border-radius:17px; overflow:hidden; background:var(--accent); box-shadow:0 10px 25px rgba(238,134,32,.22); }}
+    .brand svg {{ width:100%; height:100%; display:block; }}
+    .icon {{ margin:28px auto 20px; width:72px; height:72px; display:grid; place-items:center; border-radius:50%; background:rgba(238,134,32,.12); color:var(--accent); font-size:29px; }}
+    h1 {{ margin:0 0 12px; font-size:30px; line-height:1.15; letter-spacing:-.7px; }}
+    p {{ margin:0 auto 30px; max-width:350px; color:var(--muted); line-height:1.6; }}
+    a {{ display:block; padding:16px 24px; border-radius:17px; background:var(--accent); color:white; font-weight:750; text-decoration:none; box-shadow:0 8px 20px rgba(238,134,32,.18); }}
     small {{ display:block; margin-top:20px; color:var(--muted); line-height:1.45; }}
   </style>
 </head>
 <body>
   <main>
-    <div class="brand">mesa</div>
-    <div class="icon">🍽️</div>
+    <div class="brand">{MESA_LOGO_SVG}</div>
+    <div class="icon">✦</div>
     <h1 id="title">Uma receita para você</h1>
     <p id="message">Abra o Mesa para visualizar a receita e decidir se deseja salvá-la.</p>
     <a id="open-app" href="{deep_link}">Abrir no Mesa</a>

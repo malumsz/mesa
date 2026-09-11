@@ -37,6 +37,34 @@ class RecipeImportAPITests(unittest.TestCase):
         self.assertIn("E-mail confirmado!", response.text)
         self.assertIn("mesa://auth-callback", response.text)
 
+    def test_email_icon_is_public(self):
+        response = self.client.get("/assets/mesa-email-icon.png")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertGreater(len(response.content), 1_000)
+
+    def test_email_utensils_icon_is_public(self):
+        response = self.client.get("/assets/mesa-utensils.png")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertGreater(len(response.content), 100)
+
+    def test_email_divider_is_public(self):
+        response = self.client.get("/assets/mesa-email-divider.png")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertGreater(len(response.content), 1_000)
+
+    def test_email_hero_is_public(self):
+        response = self.client.get("/assets/mesa-email-hero.png")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.headers["content-type"], "image/png")
+        self.assertGreater(len(response.content), 5_000)
+
     def test_private_endpoint_rejects_missing_api_key(self):
         response = self.client.post(
             "/api/import-recipe",

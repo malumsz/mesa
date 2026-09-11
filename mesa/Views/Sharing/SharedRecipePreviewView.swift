@@ -21,20 +21,32 @@ struct SharedRecipePreviewView: View {
         NavigationStack {
             Group {
                 if isLoading {
-                    ProgressView("Loading recipe...")
-                        .tint(Color.appAccent)
+                    VStack(spacing: 16) {
+                        ProgressView()
+                            .controlSize(.large)
+                            .tint(Color.appAccent)
+                        Text("Preparing your recipe...")
+                            .font(.headline)
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
                 } else if loadFailed || preview == nil {
-                    ContentUnavailableView(
-                        "Recipe unavailable",
-                        systemImage: "link.badge.plus",
-                        description: Text("This link may be invalid, expired, or revoked.")
-                    )
+                    MesaStatusCard(
+                        kind: .error,
+                        title: localized("Receita indisponível", fallback: "Recipe unavailable"),
+                        message: localized(
+                            "Este link pode ser inválido, ter expirado ou ter sido removido.",
+                            fallback: "This link may be invalid, expired, or revoked."
+                        ),
+                        buttonTitle: localized("Tentar novamente", fallback: "Try again")
+                    ) {
+                        Task { await loadPreview() }
+                    }
                 } else if let preview {
                     recipeContent(preview)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.appBackground)
+            .background(Color.appCreamBackground)
             .navigationTitle("Shared Recipe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -230,5 +242,9 @@ struct SharedRecipePreviewView: View {
     private func finish() {
         onFinished()
         dismiss()
+    }
+
+    private func localized(_ key: String, fallback: String) -> String {
+        AppLocalization.string(key, defaultValue: fallback, locale: locale)
     }
 }
