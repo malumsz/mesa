@@ -51,7 +51,7 @@ struct EditRecipeView: View {
         _ingredients = State(initialValue: recipe.ingredients.map {
             Ingredient(amount: $0.amount, name: $0.name)
         })
-        _instructions = State(initialValue: recipe.instructions.map {
+        _instructions = State(initialValue: recipe.orderedInstructions.map {
             InstructionStep(number: $0.number, text: $0.text)
         })
         // Carrega os dados da foto existente, se houver

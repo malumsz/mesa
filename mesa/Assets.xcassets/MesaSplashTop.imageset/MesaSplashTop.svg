@@ -1,0 +1,8 @@
+<svg width="393" height="852" viewBox="0 0 393 852" fill="none" xmlns="http://www.w3.org/2000/svg">
+<rect x="99.8125" y="228.941" width="198.568" height="18.4338" fill="url(#gap)"/>
+<path d="M121.008 235.6H271.597C289.042 235.6 296.061 213.099 281.71 203.18L248.473 180.209C245.501 178.155 241.973 177.055 238.36 177.055H196.105H154.296C150.687 177.055 147.164 178.153 144.194 180.202L110.906 203.173C96.5421 213.085 103.556 235.6 121.008 235.6Z" fill="#FFF8EE"/>
+<path d="M103.37 217.216C103.37 213.689 106.228 210.831 109.755 210.831H283.586C287.113 210.831 289.971 213.689 289.971 217.216C289.971 227.442 281.681 235.732 271.455 235.732H121.886C111.66 235.732 103.37 227.442 103.37 217.216Z" fill="url(#depth)"/>
+<defs>
+<linearGradient id="gap" x1="99.8125" y1="240.26" x2="106.608" y2="276.28" gradientUnits="userSpaceOnUse"><stop stop-color="#FB8010"/><stop offset=".52" stop-color="#F7770A"/><stop offset="1" stop-color="#F7780B"/></linearGradient>
+<linearGradient id="depth" x1="143.586" y1="215.332" x2="144.303" y2="241.617" gradientUnits="userSpaceOnUse"><stop stop-color="#F5C985" stop-opacity=".58"/><stop offset="1" stop-color="#FFF7E9" stop-opacity="0"/></linearGradient>
+</defs></svg>

@@ -486,7 +486,7 @@ private struct RecipePreviewCard: View {
                     .fontWeight(.bold)
                     .foregroundStyle(.secondary)
 
-                ForEach(recipe.instructions) { step in
+                ForEach(recipe.orderedInstructions) { step in
                     HStack(alignment: .top) {
                         Text("\(step.number).")
                             .fontWeight(.bold)

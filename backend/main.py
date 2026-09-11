@@ -810,7 +810,7 @@ def analyze_tiktok_recipe(
                     temperature=0.1,
                 ),
             )
-            return recipe_response_from_gemini(response)
+            return normalize_completeness(recipe_response_from_gemini(response))
     finally:
         if uploaded_file is not None and uploaded_file.name:
             try:
@@ -998,6 +998,21 @@ def analyze_youtube_video(
 
 
 def normalize_completeness(result: RecipeResponse) -> RecipeResponse:
+    # Modelos podem devolver a lista fora de ordem, repetir números ou iniciar em 0.
+    # A posição original desempata números iguais; a saída sempre vira 1...N.
+    for recipe in result.recipes:
+        indexed_steps = list(enumerate(recipe.instructions))
+        indexed_steps.sort(
+            key=lambda item: (
+                item[1].number <= 0,
+                item[1].number if item[1].number > 0 else item[0],
+                item[0],
+            )
+        )
+        recipe.instructions = [step for _, step in indexed_steps]
+        for number, step in enumerate(recipe.instructions, start=1):
+            step.number = number
+
     complete_recipes = [
         recipe for recipe in result.recipes
         if recipe.title.strip() and recipe.ingredients and recipe.instructions
@@ -1395,7 +1410,7 @@ def parse_recipe(request: ParseRecipeRequest):
             ),
         )
 
-        return recipe_response_from_gemini(response)
+        return normalize_completeness(recipe_response_from_gemini(response))
 
     except HTTPException:
         raise

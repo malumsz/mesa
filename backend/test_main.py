@@ -124,6 +124,33 @@ class RecipeImportAPITests(unittest.TestCase):
             "Use 2 eggs, 100 g flour and 1 cup milk. Mix everything, then cook until golden."
         ))
 
+    def test_recipe_steps_are_sorted_and_renumbered(self):
+        recipe = main.RecipeDTO(
+            title="Bolo",
+            summary="Um bolo simples",
+            tags=["Doce"],
+            prep_time_minutes=30,
+            servings=8,
+            ingredients=[main.IngredientDTO(amount="2", name="ovos")],
+            instructions=[
+                main.InstructionStepDTO(number=3, text="Assar"),
+                main.InstructionStepDTO(number=1, text="Misturar"),
+                main.InstructionStepDTO(number=2, text="Colocar na forma"),
+            ],
+        )
+        response = main.RecipeResponse(recipes=[recipe])
+
+        normalized = main.normalize_completeness(response)
+
+        self.assertEqual(
+            [step.text for step in normalized.recipes[0].instructions],
+            ["Misturar", "Colocar na forma", "Assar"],
+        )
+        self.assertEqual(
+            [step.number for step in normalized.recipes[0].instructions],
+            [1, 2, 3],
+        )
+
     def test_apify_source_includes_description_and_duration(self):
         response = unittest.mock.MagicMock()
         response.read.return_value = json.dumps([{

@@ -405,7 +405,7 @@ private struct CloudRecipeUpsert: Encodable {
         ingredients = recipe.ingredients.map {
             CloudIngredient(id: $0.id, amount: $0.amount, name: $0.name)
         }
-        instructions = recipe.instructions.map {
+        instructions = recipe.orderedInstructions.map {
             CloudInstruction(id: $0.id, number: $0.number, text: $0.text)
         }
         createdAt = recipe.createdAt

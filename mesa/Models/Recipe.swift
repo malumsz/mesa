@@ -84,7 +84,18 @@ final class Recipe {
         self.authorDisplayName = authorDisplayName
         self.authorAvatarData = authorAvatarData
         self.ingredients = ingredients
-        self.instructions = instructions
+        let orderedInstructions = instructions.sorted {
+            if $0.number == $1.number {
+                return $0.id.uuidString < $1.id.uuidString
+            }
+            if $0.number <= 0 { return false }
+            if $1.number <= 0 { return true }
+            return $0.number < $1.number
+        }
+        for (index, step) in orderedInstructions.enumerated() {
+            step.number = index + 1
+        }
+        self.instructions = orderedInstructions
     }
 
     var formattedTime: String {
@@ -98,6 +109,16 @@ final class Recipe {
 
     var effectiveUpdatedAt: Date {
         updatedAt ?? createdAt
+    }
+
+    /// Relações to-many do SwiftData não preservam a ordem do array.
+    var orderedInstructions: [InstructionStep] {
+        instructions.sorted {
+            if $0.number == $1.number {
+                return $0.id.uuidString < $1.id.uuidString
+            }
+            return $0.number < $1.number
+        }
     }
 
     var authorAvatarConfiguration: AvatarConfiguration? {

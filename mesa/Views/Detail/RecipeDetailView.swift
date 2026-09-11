@@ -572,7 +572,7 @@ struct RecipeDetailView: View {
 
             } else {
 
-                ForEach(recipe.instructions) { step in
+                ForEach(recipe.orderedInstructions) { step in
 
                     HStack(
                         alignment: .top,

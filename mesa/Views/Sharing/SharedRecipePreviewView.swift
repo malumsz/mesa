@@ -101,7 +101,7 @@ struct SharedRecipePreviewView: View {
                 }
 
                 previewSection(title: "Instructions") {
-                    ForEach(preview.recipe.instructions, id: \.id) { step in
+                    ForEach(preview.recipe.instructions.sorted { $0.number < $1.number }, id: \.id) { step in
                         HStack(alignment: .top, spacing: 10) {
                             Text("\(step.number).")
                                 .fontWeight(.bold)

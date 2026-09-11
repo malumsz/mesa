@@ -447,7 +447,7 @@ final class RecipeStore: ObservableObject {
             ingredients: snapshot.ingredients.map {
                 Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
             },
-            instructions: snapshot.instructions.map {
+            instructions: snapshot.instructions.sorted { $0.number < $1.number }.map {
                 InstructionStep(id: $0.id, number: $0.number, text: $0.text)
             }
         )
@@ -471,7 +471,7 @@ final class RecipeStore: ObservableObject {
         recipe.ingredients = snapshot.ingredients.map {
             Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
         }
-        recipe.instructions = snapshot.instructions.map {
+        recipe.instructions = snapshot.instructions.sorted { $0.number < $1.number }.map {
             InstructionStep(id: $0.id, number: $0.number, text: $0.text)
         }
         previousIngredients.forEach(modelContext.delete)
