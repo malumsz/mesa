@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel, Field
+from backend.recipe_covers import CoverRequest, generate_cover
 from youtube_transcript_api import YouTubeTranscriptApi
 from google import genai
 from google.genai import errors as genai_errors
@@ -26,7 +27,7 @@ from google.genai import types
 
 app = FastAPI(
     title="Recipe Import API",
-    version="1.5.0"
+    version="1.6.0"
 )
 
 MAX_TIKTOK_DURATION_SECONDS = 3 * 60
@@ -1655,3 +1656,10 @@ def import_uploaded_video(
                 urlopen(Request(object_url, headers=headers, method="DELETE"), timeout=10).close()
             except Exception as error:
                 print("[Storage Cleanup Error]:", str(error))
+
+
+# Cover generation is authenticated separately from public recipe metadata.
+@app.post("/api/recipe-cover", dependencies=[Depends(require_api_key)])
+def recipe_cover(request: CoverRequest, authorization: str | None = Header(default=None)):
+    _, user_token = require_supabase_user(authorization)
+    return generate_cover(request, user_token)

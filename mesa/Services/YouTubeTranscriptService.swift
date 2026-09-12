@@ -128,11 +128,31 @@ final class YouTubeTranscriptService {
     }
 
     func importRecipes(from videoURL: String) async throws -> RecipeImportOutcome {
-        var request = makeRequest(path: "/api/import-recipe")
         let cleanURL = videoURL.trimmingCharacters(in: .whitespacesAndNewlines)
         guard Self.isValidVideoURL(cleanURL) else {
             throw RecipeImportError.invalidVideoURL
         }
+        if let url = URL(string: cleanURL), Self.isRecipeWebsite(url),
+           let evidence = try? await RecipeWebsiteExtractor.extract(from: url) {
+            try Task.checkCancellation()
+            let outcome = try await importContent(
+                text: evidence,
+                imageDataURLs: [],
+                sourceURL: cleanURL
+            )
+            return RecipeImportOutcome(
+                recipes: outcome.recipes,
+                needsInput: outcome.needsInput,
+                message: outcome.message,
+                suggestedInputs: outcome.suggestedInputs,
+                sourceKind: "website",
+                usedApify: outcome.usedApify,
+                estimatedFields: outcome.estimatedFields,
+                sourceEvidence: outcome.sourceEvidence
+            )
+        }
+        try Task.checkCancellation()
+        var request = makeRequest(path: "/api/import-recipe")
         request.httpBody = try JSONEncoder().encode(
             ImportRecipeRequest(
                 url: cleanURL,
@@ -307,5 +327,12 @@ final class YouTubeTranscriptService {
         }
 
         return !host.isEmpty
+    }
+
+    private static func isRecipeWebsite(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return !["youtube.com", "youtu.be", "tiktok.com", "instagram.com"].contains {
+            host == $0 || host.hasSuffix("." + $0)
+        }
     }
 }

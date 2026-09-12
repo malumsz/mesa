@@ -24,6 +24,7 @@ struct ImportFromVideoView: View {
     @State private var selectedImages: [PhotosPickerItem] = []
     @State private var imageDataURLs: [String] = []
     @State private var showingVideoPicker = false
+    @State private var didStartSharedImport = false
 
     init(initialURL: String = "", onSaveRecipe: ((Recipe) -> Bool)? = nil) {
         _urlText = State(initialValue: initialURL)
@@ -182,6 +183,10 @@ struct ImportFromVideoView: View {
                     isQuotaExhausted = true
                 }
                 #endif
+                if !didStartSharedImport && !urlText.trimmed().isEmpty && !isQuotaExhausted {
+                    didStartSharedImport = true
+                    importRecipe()
+                }
             }
             .onDisappear {
                 importTask?.cancel()

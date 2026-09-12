@@ -26,6 +26,10 @@ struct EditRecipeView: View {
     // Seleção de Imagem
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var recipeUIImage: UIImage?
+    @State private var generatedCover: UIImage?
+    @State private var isGeneratingCover = false
+    @State private var coverError: String?
+    @State private var coverTask: Task<Void, Never>?
 
     // Inputs para novos itens
     @State private var newIngredientAmount: String = ""
@@ -113,6 +117,28 @@ struct EditRecipeView: View {
                     }
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets())
+                }
+
+                Section {
+                    Button {
+                        coverTask = Task { await generateCover() }
+                    } label: {
+                        HStack {
+                            if isGeneratingCover { ProgressView() }
+                            Image(systemName: "sparkles")
+                            if isGeneratingCover {
+                                Text("Generating cover…")
+                            } else {
+                                Text("Generate AI cover")
+                            }
+                        }
+                    }
+                    .disabled(isGeneratingCover || title.trimmed().isEmpty || ingredients.isEmpty)
+                    if let coverError {
+                        Text(coverError).font(.footnote).foregroundStyle(.red)
+                    }
+                } footer: {
+                    Text("Overhead view, white background and white dish. Up to 10 attempts per day. Add a title and ingredients first.")
                 }
 
                 // MARK: - Informações Básicas
@@ -284,6 +310,26 @@ struct EditRecipeView: View {
                     }
                 }
             }
+            .onDisappear { coverTask?.cancel() }
+            .sheet(isPresented: Binding(get: { generatedCover != nil }, set: { if !$0 { generatedCover = nil } })) {
+                NavigationStack {
+                    VStack(spacing: 20) {
+                        if let generatedCover {
+                            Image(uiImage: generatedCover).resizable().scaledToFit()
+                        }
+                        Text("AI-generated illustration of your recipe.").font(.footnote)
+                        Button("Use as cover") {
+                            recipeUIImage = generatedCover
+                            generatedCover = nil
+                        }
+                        .buttonStyle(.borderedProminent)
+                        Button("Discard") { generatedCover = nil }
+                    }
+                    .padding()
+                    .navigationTitle("Cover preview")
+                    .navigationBarTitleDisplayMode(.inline)
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
@@ -308,6 +354,28 @@ struct EditRecipeView: View {
     }
 
     // MARK: - Auxiliares
+
+    @MainActor
+    private func generateCover() async {
+        isGeneratingCover = true
+        coverError = nil
+        defer { isGeneratingCover = false }
+        do {
+            let data = try await RecipeCoverService.generate(
+                title: title,
+                ingredients: ingredients.map { "\($0.amount) \($0.name)" }.joined(separator: ", "),
+                instructions: instructions.map(\.text).joined(separator: ". "))
+            try Task.checkCancellation()
+            guard let image = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+            generatedCover = image
+        } catch {
+            if !Task.isCancelled {
+                coverError = (error as NSError).domain == "RecipeCover" ? error.localizedDescription :
+                    AppLocalization.string("Cover generation is unavailable. Please try again later.",
+                                           defaultValue: "Cover generation is unavailable. Please try again later.")
+            }
+        }
+    }
 
     private func addIngredient() {
         guard !newIngredientName.trimmed().isEmpty else { return }

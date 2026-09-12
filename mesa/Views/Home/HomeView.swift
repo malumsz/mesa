@@ -94,7 +94,11 @@ struct HomeView: View {
                     .environment(\.locale, Locale(identifier: appLanguage))
             }
 
-            .sheet(isPresented: $showingImportFromVideo) {
+            .sheet(isPresented: $showingImportFromVideo, onDismiss: {
+                sharedImportURL = nil
+                sharedImportInbox.loadSharedURL()
+                presentPendingImport()
+            }) {
                 ImportFromVideoView(initialURL: sharedImportURL ?? "") { newRecipe in
                     store.add(newRecipe)
                 }
@@ -139,16 +143,25 @@ struct HomeView: View {
                 store.disconnectAccount()
             }
         }
-        .onChange(of: sharedImportInbox.pendingURL) { _, value in
+        .onChange(of: sharedImportInbox.pendingURL, initial: true) { _, value in
             guard value != nil else { return }
-            sharedImportURL = sharedImportInbox.consume()
-            showingImportFromVideo = true
+            presentPendingImport()
+        }
+        .onAppear {
+            sharedImportInbox.loadSharedURL()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
                 recommendationDate = Date()
+                sharedImportInbox.loadSharedURL()
             }
         }
+    }
+
+    private func presentPendingImport() {
+        guard !showingImportFromVideo, let url = sharedImportInbox.consume() else { return }
+        sharedImportURL = url
+        showingImportFromVideo = true
     }
 
     @ViewBuilder
