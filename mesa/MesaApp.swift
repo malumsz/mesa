@@ -28,6 +28,7 @@ struct MesaApp: App {
     var body: some Scene {
         WindowGroup {
             HomeView()
+                .fontDesign(.rounded)
                 .environmentObject(store)
                 .environmentObject(authManager)
                 .environmentObject(sharedImportInbox)
@@ -36,6 +37,15 @@ struct MesaApp: App {
                 .preferredColorScheme(AppAppearance(rawValue: appAppearance)?.colorScheme)
                 .environment(\.locale, Locale(identifier: appLanguage))
                 .id(appLanguage)
+                .fullScreenCover(isPresented: Binding(
+                    get: { authManager.isPasswordResetReady },
+                    set: { if !$0 { authManager.finishPasswordRecovery() } }
+                )) {
+                    PasswordResetView()
+                        .fontDesign(.rounded)
+                        .environmentObject(authManager)
+                        .environment(\.locale, Locale(identifier: appLanguage))
+                }
                 .overlay {
                     ZStack {
                         if authManager.callbackNotice != nil {
@@ -72,7 +82,7 @@ struct MesaApp: App {
     private var callbackStatusKind: MesaStatusKind {
         switch authManager.callbackNotice {
         case .emailConfirmed: .success
-        case .confirmationFailed, nil: .error
+        case .confirmationFailed, .passwordResetFailed, nil: .error
         }
     }
 
@@ -82,6 +92,8 @@ struct MesaApp: App {
             return localized("E-mail confirmado!", fallback: "Email confirmed!")
         case .confirmationFailed:
             return localized("Não foi possível confirmar", fallback: "Unable to confirm")
+        case .passwordResetFailed:
+            return localized("Link de recuperação inválido", fallback: "Invalid recovery link")
         case nil:
             return ""
         }
@@ -98,6 +110,11 @@ struct MesaApp: App {
             return localized(
                 "O link é inválido ou expirou. Solicite um novo e-mail de confirmação.",
                 fallback: "This link is invalid or expired. Request a new confirmation email."
+            )
+        case .passwordResetFailed:
+            return localized(
+                "O link expirou ou não pôde ser aberto neste iPhone. Solicite outro em Esqueci minha senha.",
+                fallback: "The link expired or couldn't be opened on this iPhone. Request another from Forgot password."
             )
         case nil:
             return ""

@@ -1259,6 +1259,7 @@ def email_confirmation_page():
     const params = new URLSearchParams(location.hash.slice(1));
     const query = new URLSearchParams(location.search);
     const hasError = params.has("error") || params.has("error_code") || query.has("error") || query.has("error_code");
+    const isRecovery = params.has("recovery") || params.get("type") === "recovery";
     const isEnglish = (navigator.language || "").toLowerCase().startsWith("en");
     const callback = "mesa://auth-callback" + location.search + location.hash;
     const button = document.getElementById("open-app");
@@ -1269,6 +1270,12 @@ def email_confirmation_page():
       document.getElementById("icon").textContent = "!";
       document.getElementById("title").textContent = isEnglish ? "Unable to confirm" : "Não foi possível confirmar";
       document.getElementById("message").textContent = isEnglish ? "This link is invalid or expired. Request a new confirmation email in Mesa." : "Este link é inválido ou expirou. Solicite um novo e-mail de confirmação no Mesa.";
+    } else if (isRecovery) {
+      document.getElementById("icon").textContent = "↻";
+      document.getElementById("title").textContent = isEnglish ? "Set a new password" : "Defina uma nova senha";
+      document.getElementById("message").textContent = isEnglish ? "Open Mesa to finish resetting your password." : "Abra o Mesa para concluir a redefinição da senha.";
+      button.textContent = isEnglish ? "Open Mesa" : "Abrir o Mesa";
+      if (isEnglish) document.documentElement.lang = "en";
     } else if (isEnglish) {
       document.documentElement.lang = "en";
       document.getElementById("title").textContent = "Email confirmed!";

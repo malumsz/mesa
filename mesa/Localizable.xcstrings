@@ -1026,6 +1026,23 @@
         }
       }
     },
+    "Confirme a nova senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirm new password"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirme a nova senha"
+          }
+        }
+      }
+    },
     "Confirme a senha" : {
       "localizations" : {
         "en" : {
@@ -1255,6 +1272,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Crie uma conta para sincronizar suas receitas futuramente."
+          }
+        }
+      }
+    },
+    "Crie uma nova senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create a new password"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie uma nova senha"
           }
         }
       }
@@ -1753,6 +1787,23 @@
         }
       }
     },
+    "Enviar link" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Send link"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enviar link"
+          }
+        }
+      }
+    },
     "Erro ao sincronizar" : {
       "localizations" : {
         "en" : {
@@ -1815,6 +1866,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolher vídeo salvo (3 min / 100 MB)"
+          }
+        }
+      }
+    },
+    "Esqueci minha senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Forgot password"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esqueci minha senha"
           }
         }
       }
@@ -2603,6 +2671,23 @@
         }
       }
     },
+    "Informe seu e-mail para receber um link de redefinição de senha." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter your email to receive a password reset link."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe seu e-mail para receber um link de redefinição de senha."
+          }
+        }
+      }
+    },
     "Ingredient name" : {
       "localizations" : {
         "en" : {
@@ -2879,6 +2964,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Limite gratuito atingido"
+          }
+        }
+      }
+    },
+    "Link de recuperação inválido" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Invalid recovery link"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Link de recuperação inválido"
           }
         }
       }
@@ -3185,6 +3287,23 @@
         }
       }
     },
+    "Não foi possível salvar a senha. Solicite um novo link e tente novamente." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not save your password. Request a new link and try again."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível salvar a senha. Solicite um novo link e tente novamente."
+          }
+        }
+      }
+    },
     "Não foi possível salvar o avatar" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3361,6 +3480,40 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nome de exibição"
+          }
+        }
+      }
+    },
+    "Nova senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New password"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova senha"
+          }
+        }
+      }
+    },
+    "O link expirou ou não pôde ser aberto neste iPhone. Solicite outro em Esqueci minha senha." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The link expired or couldn't be opened on this iPhone. Request another from Forgot password."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O link expirou ou não pôde ser aberto neste iPhone. Solicite outro em Esqueci minha senha."
           }
         }
       }
@@ -3780,6 +3933,23 @@
         }
       }
     },
+    "Redefinir senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset password"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redefinir senha"
+          }
+        }
+      }
+    },
     "Remove" : {
       "localizations" : {
         "en" : {
@@ -3885,6 +4055,23 @@
       "comment" : "A button to save the avatar.",
       "isCommentAutoGenerated" : true
     },
+    "Salvar nova senha" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save new password"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salvar nova senha"
+          }
+        }
+      }
+    },
     "Salvar Receita" : {
       "localizations" : {
         "en" : {
@@ -3965,6 +4152,23 @@
         }
       }
     },
+    "Se houver uma conta com este e-mail, você receberá um link. Abra-o neste iPhone para criar uma nova senha." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If an account uses this email, you'll receive a link. Open it on this iPhone to set a new password."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se houver uma conta com este e-mail, você receberá um link. Abra-o neste iPhone para criar uma nova senha."
+          }
+        }
+      }
+    },
     "Search recipes" : {
       "localizations" : {
         "en" : {
@@ -4026,6 +4230,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senha"
+          }
+        }
+      }
+    },
+    "Senha redefinida!" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password reset!"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senha redefinida!"
           }
         }
       }
@@ -4353,6 +4574,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sua conta"
+          }
+        }
+      }
+    },
+    "Sua nova senha está pronta. Você já pode usar sua conta no Mesa." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your new password is ready. You can use your Mesa account now."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua nova senha está pronta. Você já pode usar sua conta no Mesa."
           }
         }
       }
@@ -4751,6 +4989,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usar como capa"
+          }
+        }
+      }
+    },
+    "Use pelo menos 6 caracteres e confirme a nova senha." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use at least 6 characters and confirm your new password."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use pelo menos 6 caracteres e confirme a nova senha."
           }
         }
       }

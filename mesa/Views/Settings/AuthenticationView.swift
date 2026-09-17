@@ -4,6 +4,7 @@ import Supabase
 private enum AuthenticationMode {
     case signIn
     case signUp
+    case resetRequest
 }
 
 struct AuthenticationView: View {
@@ -20,8 +21,10 @@ struct AuthenticationView: View {
     @State private var message: String?
     @State private var isShowingMessage = false
     @State private var confirmationEmail: String?
+    @State private var recoveryEmail: String?
 
     private var isSignUp: Bool { mode == .signUp }
+    private var isResetRequest: Bool { mode == .resetRequest }
 
     var body: some View {
         NavigationStack {
@@ -34,17 +37,21 @@ struct AuthenticationView: View {
 
                     VStack(spacing: 8) {
                         Text(localized(
-                            isSignUp ? "Crie sua conta" : "Entre no Mesa",
-                            fallback: isSignUp ? "Create your account" : "Sign in to Mesa"
+                            isResetRequest ? "Redefinir senha" : (isSignUp ? "Crie sua conta" : "Entre no Mesa"),
+                            fallback: isResetRequest ? "Reset password" : (isSignUp ? "Create your account" : "Sign in to Mesa")
                         ))
                             .font(.title.bold())
                             .foregroundStyle(Color.appTextPrimary)
 
                         Text(localized(
-                            isSignUp
+                            isResetRequest
+                                ? "Informe seu e-mail para receber um link de redefinição de senha."
+                                : isSignUp
                                 ? "Crie uma conta para sincronizar suas receitas futuramente."
                                 : "Acesse sua conta para continuar.",
-                            fallback: isSignUp
+                            fallback: isResetRequest
+                                ? "Enter your email to receive a password reset link."
+                                : isSignUp
                                 ? "Create an account to sync your recipes in the future."
                                 : "Sign in to your account to continue."
                         ))
@@ -69,9 +76,11 @@ struct AuthenticationView: View {
                             .autocorrectionDisabled()
                             .authFieldStyle()
 
-                        SecureField("Senha", text: $password)
-                            .textContentType(isSignUp ? .newPassword : .password)
-                            .authFieldStyle()
+                        if !isResetRequest {
+                            SecureField("Senha", text: $password)
+                                .textContentType(isSignUp ? .newPassword : .password)
+                                .authFieldStyle()
+                        }
 
                         if isSignUp {
                             SecureField("Confirme a senha", text: $passwordConfirmation)
@@ -88,8 +97,8 @@ struct AuthenticationView: View {
                                 ProgressView().tint(.white)
                             } else {
                                 Text(localized(
-                                    isSignUp ? "Criar conta" : "Entrar",
-                                    fallback: isSignUp ? "Create account" : "Sign in"
+                                    isResetRequest ? "Enviar link" : (isSignUp ? "Criar conta" : "Entrar"),
+                                    fallback: isResetRequest ? "Send link" : (isSignUp ? "Create account" : "Sign in")
                                 ))
                                     .fontWeight(.semibold)
                             }
@@ -103,16 +112,30 @@ struct AuthenticationView: View {
                     .disabled(isLoading)
                     .opacity(isLoading ? 0.75 : 1)
 
+                    if mode == .signIn {
+                        Button(localized("Esqueci minha senha", fallback: "Forgot password")) {
+                            mode = .resetRequest
+                            password = ""
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(Color.appAccent)
+                        .disabled(isLoading)
+                    }
+
                     Button {
-                        mode = isSignUp ? .signIn : .signUp
+                        mode = mode == .signIn ? .signUp : .signIn
                         password = ""
                         passwordConfirmation = ""
                     } label: {
                         Text(localized(
-                            isSignUp
+                            isResetRequest
+                                ? "Voltar para entrar"
+                                : isSignUp
                                 ? "Já possui uma conta? Entrar"
                                 : "Ainda não possui uma conta? Criar conta",
-                            fallback: isSignUp
+                            fallback: isResetRequest
+                                ? "Back to sign in"
+                                : isSignUp
                                 ? "Already have an account? Sign in"
                                 : "Don't have an account yet? Create one"
                         ))
@@ -126,8 +149,8 @@ struct AuthenticationView: View {
             }
             .background(Color.appBackground)
             .navigationTitle(localized(
-                isSignUp ? "Criar conta" : "Entrar",
-                fallback: isSignUp ? "Create account" : "Sign in"
+                isResetRequest ? "Redefinir senha" : (isSignUp ? "Criar conta" : "Entrar"),
+                fallback: isResetRequest ? "Reset password" : (isSignUp ? "Create account" : "Sign in")
             ))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -141,21 +164,41 @@ struct AuthenticationView: View {
             }
             .fullScreenCover(
                 isPresented: Binding(
-                    get: { confirmationEmail != nil },
-                    set: { if !$0 { confirmationEmail = nil } }
+                    get: { confirmationEmail != nil || recoveryEmail != nil },
+                    set: { if !$0 { confirmationEmail = nil; recoveryEmail = nil } }
                 )
             ) {
                 MesaStatusOverlay(
                     kind: .email,
                     title: localized("Confira seu e-mail", fallback: "Check your email"),
-                    message: localized(
-                        "Enviamos um link de confirmação. Toque nele para ativar sua conta no Mesa.",
-                        fallback: "We sent you a confirmation link. Tap it to activate your Mesa account."
-                    ),
-                    detail: confirmationEmail,
+                    message: recoveryEmail != nil
+                        ? localized(
+                            "Se houver uma conta com este e-mail, você receberá um link. Abra-o neste iPhone para criar uma nova senha.",
+                            fallback: "If an account uses this email, you'll receive a link. Open it on this iPhone to set a new password."
+                        )
+                        : localized(
+                            "Enviamos um link de confirmação. Toque nele para ativar sua conta no Mesa.",
+                            fallback: "We sent you a confirmation link. Tap it to activate your Mesa account."
+                        ),
+                    detail: recoveryEmail ?? confirmationEmail,
                     buttonTitle: localized("Voltar para entrar", fallback: "Back to sign in")
                 ) {
                     confirmationEmail = nil
+                    recoveryEmail = nil
+                }
+            }
+            .onChange(of: authManager.isPasswordResetReady) { _, ready in
+                if ready {
+                    confirmationEmail = nil
+                    recoveryEmail = nil
+                    dismiss()
+                }
+            }
+            .onChange(of: authManager.callbackNotice) { _, notice in
+                if notice != nil {
+                    confirmationEmail = nil
+                    recoveryEmail = nil
+                    dismiss()
                 }
             }
         }
@@ -178,9 +221,11 @@ struct AuthenticationView: View {
             showMessage("Digite um e-mail válido.", fallback: "Enter a valid email address.")
             return
         }
-        guard password.count >= 6 else {
-            showMessage("A senha deve ter pelo menos 6 caracteres.", fallback: "The password must contain at least 6 characters.")
-            return
+        if !isResetRequest {
+            guard password.count >= 6 else {
+                showMessage("A senha deve ter pelo menos 6 caracteres.", fallback: "The password must contain at least 6 characters.")
+                return
+            }
         }
         if isSignUp, password != passwordConfirmation {
             showMessage("As senhas não coincidem.", fallback: "The passwords do not match.")
@@ -191,7 +236,11 @@ struct AuthenticationView: View {
         defer { isLoading = false }
 
         do {
-            if isSignUp {
+            if isResetRequest {
+                try await authManager.requestPasswordReset(email: normalizedEmail)
+                mode = .signIn
+                recoveryEmail = normalizedEmail
+            } else if isSignUp {
                 let result = try await authManager.signUp(
                     email: normalizedEmail,
                     password: password,

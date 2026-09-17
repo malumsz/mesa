@@ -36,6 +36,8 @@ class RecipeImportAPITests(unittest.TestCase):
         self.assertIn("text/html", response.headers["content-type"])
         self.assertIn("E-mail confirmado!", response.text)
         self.assertIn("mesa://auth-callback", response.text)
+        self.assertIn('params.has("recovery")', response.text)
+        self.assertIn("Defina uma nova senha", response.text)
 
     def test_email_icon_is_public(self):
         response = self.client.get("/assets/mesa-email-icon.png")

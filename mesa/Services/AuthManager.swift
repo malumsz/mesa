@@ -19,9 +19,10 @@ enum SignUpResult {
     case emailConfirmationRequired
 }
 
-enum AuthCallbackNotice {
+enum AuthCallbackNotice: Equatable {
     case emailConfirmed
     case confirmationFailed
+    case passwordResetFailed
 }
 
 /// Mantém o estado da conta sincronizado entre o Supabase e o SwiftUI.
@@ -29,11 +30,13 @@ enum AuthCallbackNotice {
 final class AuthManager: ObservableObject {
     @Published private(set) var state: AuthenticationState = .checkingSession
     @Published private(set) var callbackNotice: AuthCallbackNotice?
+    @Published private(set) var isPasswordResetReady = false
     @Published private(set) var displayName: String?
 
     private let client: SupabaseClient
     private var authStateTask: Task<Void, Never>?
     private var lastSyncedProfileUserID: UUID?
+    private let passwordRecoveryKey = "pendingPasswordRecovery"
 
     init(client: SupabaseClient? = nil) {
         self.client = client ?? SupabaseService.client
@@ -74,6 +77,29 @@ final class AuthManager: ObservableObject {
 
     func signIn(email: String, password: String) async throws {
         try await client.auth.signIn(email: email, password: password)
+        UserDefaults.standard.removeObject(forKey: passwordRecoveryKey)
+    }
+
+    func requestPasswordReset(email: String) async throws {
+        try await client.auth.resetPasswordForEmail(
+            email,
+            redirectTo: SupabaseService.passwordRecoveryURL
+        )
+        UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: passwordRecoveryKey)
+    }
+
+    func updateRecoveredPassword(_ password: String) async throws {
+        guard isPasswordResetReady else { throw CocoaError(.userCancelled) }
+        _ = try await client.auth.update(user: UserAttributes(password: password))
+    }
+
+    func finishPasswordRecovery() {
+        isPasswordResetReady = false
+    }
+
+    func cancelPasswordRecovery() async {
+        isPasswordResetReady = false
+        try? await client.auth.signOut(scope: .local)
     }
 
     func signUp(email: String, password: String, displayName: String, language: String) async throws -> SignUpResult {
@@ -156,11 +182,32 @@ final class AuthManager: ObservableObject {
               url.host == SupabaseService.appCallbackURL.host else { return }
 
         let parameters = callbackParameters(from: url)
-        if parameters["error"] != nil || parameters["error_code"] != nil {
-            callbackNotice = .confirmationFailed
+        let hasError = parameters["error"] != nil || parameters["error_code"] != nil
+        let requestedAt = UserDefaults.standard.double(forKey: passwordRecoveryKey)
+        let recentRecoveryRequest = requestedAt > 0
+            && Date().timeIntervalSince1970 - requestedAt < 60 * 60
+        let isRecovery = url.fragment == "recovery"
+            || parameters["type"] == "recovery"
+            || (hasError && recentRecoveryRequest)
+        if hasError {
+            callbackNotice = isRecovery ? .passwordResetFailed : .confirmationFailed
+            if isRecovery { UserDefaults.standard.removeObject(forKey: passwordRecoveryKey) }
             return
         }
 
+        if isRecovery, parameters["code"] != nil || parameters["access_token"] != nil {
+            Task {
+                do {
+                    _ = try await client.auth.session(from: url)
+                    UserDefaults.standard.removeObject(forKey: passwordRecoveryKey)
+                    isPasswordResetReady = true
+                } catch {
+                    UserDefaults.standard.removeObject(forKey: passwordRecoveryKey)
+                    callbackNotice = .passwordResetFailed
+                }
+            }
+            return
+        }
         client.auth.handle(url)
         callbackNotice = .emailConfirmed
     }

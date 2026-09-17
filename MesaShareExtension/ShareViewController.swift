@@ -13,10 +13,10 @@ final class ShareViewController: UIViewController {
         view.backgroundColor = .systemBackground
         messageLabel.textAlignment = .center
         messageLabel.numberOfLines = 0
-        messageLabel.font = .preferredFont(forTextStyle: .body)
+        messageLabel.font = .preferredRoundedFont(forTextStyle: .body)
         messageLabel.text = localized("Recebendo link…", "Receiving link…")
         doneButton.setTitle(localized("Concluir", "Done"), for: .normal)
-        doneButton.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+        doneButton.titleLabel?.font = .preferredRoundedFont(forTextStyle: .headline)
         doneButton.isHidden = true
         doneButton.addTarget(self, action: #selector(finish), for: .touchUpInside)
 
@@ -115,5 +115,13 @@ final class ShareViewController: UIViewController {
 
     @objc private func finish() {
         extensionContext?.completeRequest(returningItems: nil)
+    }
+}
+
+private extension UIFont {
+    static func preferredRoundedFont(forTextStyle textStyle: TextStyle) -> UIFont {
+        let font = preferredFont(forTextStyle: textStyle)
+        guard let descriptor = font.fontDescriptor.withDesign(.rounded) else { return font }
+        return UIFont(descriptor: descriptor, size: 0)
     }
 }
