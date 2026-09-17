@@ -153,6 +153,17 @@ final class Recipe {
         return source
     }
 
+    /// Receitas importadas pelo fluxo de IA preservam a URL de origem.
+    /// Receitas criadas manualmente usam texto livre (ou nenhuma origem).
+    var wasImportedWithAI: Bool {
+        guard let components = URLComponents(string: source),
+              let scheme = components.scheme?.lowercased(),
+              ["http", "https"].contains(scheme) else {
+            return false
+        }
+        return components.host?.isEmpty == false
+    }
+
     func formattedServings(locale: Locale) -> String {
         if servings == 1 {
             return AppLocalization.string(

@@ -429,7 +429,7 @@ final class RecipeStore: ObservableObject {
     }
 
     private func makeRecipe(from snapshot: CloudRecipeSnapshot) -> Recipe {
-        Recipe(
+        let recipe = Recipe(
             id: snapshot.id,
             title: snapshot.title,
             summary: snapshot.summary,
@@ -451,6 +451,8 @@ final class RecipeStore: ObservableObject {
                 InstructionStep(id: $0.id, number: $0.number, text: $0.text)
             }
         )
+        recipe.imageData = snapshot.imageData
+        return recipe
     }
 
     private func apply(_ snapshot: CloudRecipeSnapshot, to recipe: Recipe) {
@@ -468,6 +470,7 @@ final class RecipeStore: ObservableObject {
         recipe.authorID = snapshot.authorID
         recipe.authorDisplayName = snapshot.authorDisplayName
         recipe.authorAvatarData = encodedAvatar(snapshot.authorAvatar)
+        recipe.imageData = snapshot.imageData
         recipe.ingredients = snapshot.ingredients.map {
             Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
         }

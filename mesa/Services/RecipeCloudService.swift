@@ -15,6 +15,7 @@ struct CloudRecipeSnapshot: Sendable {
     let ingredients: [CloudIngredient]
     let instructions: [CloudInstruction]
     let imagePath: String?
+    let imageData: Data?
     let isFavorite: Bool
     let createdAt: Date
     let updatedAt: Date
@@ -72,12 +73,23 @@ enum RecipeCloudService {
         let (records, saves, profiles) = try await (recipeRequest, saveRequest, profileRequest)
         let favorites = Dictionary(uniqueKeysWithValues: saves.map { ($0.recipeID, $0.isFavorite) })
         let profilesByID = Dictionary(uniqueKeysWithValues: profiles.map { ($0.id, $0) })
-        return records.map {
-            $0.snapshot(
-                isFavorite: favorites[$0.id] ?? false,
-                author: profilesByID[$0.authorID]
-            )
+        var snapshots: [CloudRecipeSnapshot] = []
+        for record in records {
+            let imageData: Data?
+            if let imagePath = record.imagePath {
+                imageData = try? await client.storage
+                    .from("recipe-images")
+                    .download(path: imagePath)
+            } else {
+                imageData = nil
+            }
+            snapshots.append(record.snapshot(
+                isFavorite: favorites[record.id] ?? false,
+                author: profilesByID[record.authorID],
+                imageData: imageData
+            ))
         }
+        return snapshots
     }
 
     static func upsert(
@@ -85,7 +97,21 @@ enum RecipeCloudService {
         authorID: UUID
     ) async throws {
         let client = SupabaseService.client
-        let payload = CloudRecipeUpsert(recipe: recipe, authorID: authorID)
+        let imagePath: String?
+        if let imageData = recipe.imageData {
+            let path = "\(authorID.uuidString.lowercased())/\(recipe.id.uuidString.lowercased()).jpg"
+            try await client.storage
+                .from("recipe-images")
+                .upload(
+                    path,
+                    data: imageData,
+                    options: FileOptions(cacheControl: "3600", contentType: "image/jpeg", upsert: true)
+                )
+            imagePath = path
+        } else {
+            imagePath = nil
+        }
+        let payload = CloudRecipeUpsert(recipe: recipe, authorID: authorID, imagePath: imagePath)
         try await client
             .from("recipes")
             .upsert(payload, onConflict: "id", returning: .minimal)
@@ -215,7 +241,11 @@ private struct CloudRecipeRecord: Decodable {
         case updatedAt = "updated_at"
     }
 
-    func snapshot(isFavorite: Bool, author: CloudAuthorProfile?) -> CloudRecipeSnapshot {
+    func snapshot(
+        isFavorite: Bool,
+        author: CloudAuthorProfile?,
+        imageData: Data?
+    ) -> CloudRecipeSnapshot {
         CloudRecipeSnapshot(
             id: id,
             authorID: authorID,
@@ -230,6 +260,7 @@ private struct CloudRecipeRecord: Decodable {
             ingredients: ingredients,
             instructions: instructions,
             imagePath: imagePath,
+            imageData: imageData,
             isFavorite: isFavorite,
             createdAt: createdAt,
             updatedAt: updatedAt
@@ -390,10 +421,11 @@ private struct CloudRecipeUpsert: Encodable {
     let servings: Int
     let ingredients: [CloudIngredient]
     let instructions: [CloudInstruction]
+    let imagePath: String?
     let createdAt: Date
     let updatedAt: Date
 
-    init(recipe: Recipe, authorID: UUID) {
+    init(recipe: Recipe, authorID: UUID, imagePath: String?) {
         id = recipe.id
         self.authorID = authorID
         title = recipe.title
@@ -408,6 +440,7 @@ private struct CloudRecipeUpsert: Encodable {
         instructions = recipe.orderedInstructions.map {
             CloudInstruction(id: $0.id, number: $0.number, text: $0.text)
         }
+        self.imagePath = imagePath
         createdAt = recipe.createdAt
         updatedAt = recipe.effectiveUpdatedAt
     }
@@ -417,6 +450,7 @@ private struct CloudRecipeUpsert: Encodable {
         case authorID = "author_id"
         case prepTimeMinutes = "prep_time_minutes"
         case servings
+        case imagePath = "image_path"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }

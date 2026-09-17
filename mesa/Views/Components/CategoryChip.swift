@@ -20,15 +20,20 @@ struct CategoryChip: View {
 /// Tag pequena usada dentro dos cards de receita (ex: "Japanese", "Meat")
 struct TagChip: View {
     let title: String
+    var isProminent = false
 
     var body: some View {
         Text(title)
-            .font(.caption.weight(.semibold))
+            .font(
+                isProminent
+                    ? .system(size: 17, weight: .semibold)
+                    : .caption.weight(.semibold)
+            )
             .foregroundStyle(Color.appOnAccent)
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 5)
+            .padding(.horizontal, isProminent ? 16 : 12)
+            .padding(.vertical, isProminent ? 8 : 5)
             .background(Capsule().fill(Color.appAccent))
     }
 }
