@@ -6,11 +6,14 @@ import SwiftData
 @Model
 final class Ingredient {
     @Attribute(.unique) var id: UUID
+    /// Relações to-many do SwiftData não preservam a ordem do array.
+    var position: Int = 0
     var amount: String
     var name: String
 
-    init(id: UUID = UUID(), amount: String, name: String) {
+    init(id: UUID = UUID(), position: Int = 0, amount: String, name: String) {
         self.id = id
+        self.position = position
         self.amount = amount
         self.name = name
     }
@@ -83,7 +86,16 @@ final class Recipe {
         self.authorID = authorID
         self.authorDisplayName = authorDisplayName
         self.authorAvatarData = authorAvatarData
-        self.ingredients = ingredients
+        let orderedIngredients = ingredients.sorted {
+            if $0.position == $1.position {
+                return $0.id.uuidString < $1.id.uuidString
+            }
+            return $0.position < $1.position
+        }
+        for (index, ingredient) in orderedIngredients.enumerated() {
+            ingredient.position = index
+        }
+        self.ingredients = orderedIngredients
         let orderedInstructions = instructions.sorted {
             if $0.number == $1.number {
                 return $0.id.uuidString < $1.id.uuidString
@@ -118,6 +130,15 @@ final class Recipe {
                 return $0.id.uuidString < $1.id.uuidString
             }
             return $0.number < $1.number
+        }
+    }
+
+    var orderedIngredients: [Ingredient] {
+        ingredients.sorted {
+            if $0.position == $1.position {
+                return $0.id.uuidString < $1.id.uuidString
+            }
+            return $0.position < $1.position
         }
     }
 

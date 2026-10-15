@@ -89,7 +89,12 @@ struct SharedRecipePreviewView: View {
                 }
 
                 previewSection(title: "Ingredients") {
-                    ForEach(preview.recipe.ingredients, id: \.id) { ingredient in
+                    ForEach(
+                        preview.recipe.ingredients.sorted {
+                            ($0.position ?? Int.max) < ($1.position ?? Int.max)
+                        },
+                        id: \.id
+                    ) { ingredient in
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             Text(ingredient.amount)
                                 .fontWeight(.semibold)

@@ -17,7 +17,7 @@ struct EditRecipeView: View {
     @State private var source: String = ""
     @State private var servings: Int = 1
     @State private var prepTimeMinutes: Int = 15
-    @State private var tagsText: String = ""
+    @State private var tagsDraft = TagsDraft()
 
     // Listas editáveis
     @State private var ingredients: [Ingredient] = []
@@ -36,6 +36,25 @@ struct EditRecipeView: View {
     @State private var newIngredientName: String = ""
     @State private var newInstructionText: String = ""
 
+    // Reordenar usa o modo de edição nativo; fora dele, o swipe nativo exclui a linha.
+    @State private var listEditMode: EditMode = .inactive
+
+    private var reorderToggleButton: some View {
+        Button {
+            withAnimation { listEditMode = listEditMode.isEditing ? .inactive : .active }
+        } label: {
+            Label(listEditMode.isEditing ? "Done" : "Reorder",
+                  systemImage: listEditMode.isEditing ? "checkmark" : "arrow.up.arrow.down")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.appAccent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(Color.appAccent.opacity(0.15)))
+        }
+        .buttonStyle(.plain)
+        .textCase(nil)
+    }
+
     /// - Parameter recipe: passe uma receita existente para editar, ou `nil` para criar uma nova.
     init(recipe: Recipe? = nil) {
         self.existingRecipe = recipe
@@ -50,10 +69,10 @@ struct EditRecipeView: View {
         _source = State(initialValue: recipe.source)
         _servings = State(initialValue: recipe.servings)
         _prepTimeMinutes = State(initialValue: recipe.prepTimeMinutes)
-        _tagsText = State(initialValue: recipe.tags.joined(separator: ", "))
+        _tagsDraft = State(initialValue: TagsDraft(text: recipe.tags.joined(separator: ", ")))
         // Cópias evitam alterar o banco antes de a pessoa tocar em “Save”.
-        _ingredients = State(initialValue: recipe.ingredients.map {
-            Ingredient(amount: $0.amount, name: $0.name)
+        _ingredients = State(initialValue: recipe.orderedIngredients.enumerated().map { index, ingredient in
+            Ingredient(position: index, amount: ingredient.amount, name: ingredient.name)
         })
         _instructions = State(initialValue: recipe.orderedInstructions.map {
             InstructionStep(number: $0.number, text: $0.text)
@@ -123,17 +142,25 @@ struct EditRecipeView: View {
                     Button {
                         coverTask = Task { await generateCover() }
                     } label: {
-                        HStack {
-                            if isGeneratingCover { ProgressView() }
-                            Image(systemName: "sparkles")
+                        HStack(spacing: 8) {
                             if isGeneratingCover {
-                                Text("Generating cover…")
+                                ProgressView().tint(.white)
                             } else {
-                                Text("Generate AI cover")
+                                Image(systemName: "sparkles")
                             }
+                            Text(isGeneratingCover ? "Generating cover…" : "Generate AI cover")
                         }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Capsule().fill(Color.appAccent))
                     }
+                    .buttonStyle(.plain)
                     .disabled(isGeneratingCover || title.trimmed().isEmpty || ingredients.isEmpty)
+                    .opacity(isGeneratingCover || title.trimmed().isEmpty || ingredients.isEmpty ? 0.5 : 1)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                     if let coverError {
                         Text(coverError).font(.footnote).foregroundStyle(.red)
                     }
@@ -174,14 +201,30 @@ struct EditRecipeView: View {
                         Image(systemName: "person.2.fill")
                             .foregroundStyle(Color.appAccent)
                             .frame(width: 24)
-                        Stepper("Servings: \(servings)", value: $servings, in: 1...20)
+                        Stepper(value: $servings, in: 1...20) {
+                            HStack {
+                                Text("Servings")
+                                Spacer()
+                                Text("\(servings)")
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.appTextSecondary)
+                            }
+                        }
                     }
 
                     HStack(spacing: 12) {
                         Image(systemName: "clock.fill")
                             .foregroundStyle(Color.appAccent)
                             .frame(width: 24)
-                        Stepper("Prep time: \(prepTimeMinutes)m", value: $prepTimeMinutes, in: 5...480, step: 5)
+                        Stepper(value: $prepTimeMinutes, in: 5...480, step: 5) {
+                            HStack {
+                                Text("Prep time")
+                                Spacer()
+                                Text("\(prepTimeMinutes)m")
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.appTextSecondary)
+                            }
+                        }
                     }
                 } header: {
                     Text("Servings & Time")
@@ -193,7 +236,7 @@ struct EditRecipeView: View {
                         Image(systemName: "tag.fill")
                             .foregroundStyle(Color.appAccent)
                             .frame(width: 24)
-                        TextField("e.g. Pasta, Italian, Quick", text: $tagsText)
+                        TagsTextField(draft: tagsDraft)
                     }
                 } header: {
                     Text("Tags (comma separated)")
@@ -214,8 +257,15 @@ struct EditRecipeView: View {
 
                             TextField("Ingredient name", text: $ingredient.name)
                         }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                deleteIngredient(id: ingredient.id)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                     }
-                    .onDelete(perform: deleteIngredient)
+                    .onMove(perform: moveIngredients)
 
                     // Área para adicionar ingrediente com campos visivelmente destacados
                     VStack(alignment: .leading, spacing: 8) {
@@ -249,7 +299,11 @@ struct EditRecipeView: View {
                     }
                     .padding(.vertical, 4)
                 } header: {
-                    Text("Ingredients")
+                    HStack {
+                        Text("Ingredients")
+                        Spacer()
+                        reorderToggleButton
+                    }
                 }
 
                 // MARK: - Modo de Preparo
@@ -259,13 +313,22 @@ struct EditRecipeView: View {
                             Text("\(step.number).")
                                 .font(.headline)
                                 .foregroundStyle(Color.appAccent)
-                                .frame(width: 22, alignment: .leading)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .frame(minWidth: 30, alignment: .leading)
 
                             TextField("Instruction step", text: $step.text, axis: .vertical)
                                 .lineLimit(1...6)
                         }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                            Button(role: .destructive) {
+                                deleteInstruction(id: step.id)
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
+                        }
                     }
-                    .onDelete(perform: deleteInstruction)
+                    .onMove(perform: moveInstructions)
 
                     // Área de digitação com expansão vertical e quebra de linha
                     VStack(alignment: .leading, spacing: 8) {
@@ -293,13 +356,18 @@ struct EditRecipeView: View {
                     }
                     .padding(.vertical, 4)
                 } header: {
-                    Text("Instructions")
+                    HStack {
+                        Text("Instructions")
+                        Spacer()
+                        reorderToggleButton
+                    }
                 }
             }
             .navigationTitle(isNewRecipe
                              ? AppLocalization.string("New Recipe", defaultValue: "New Recipe", locale: locale)
                              : AppLocalization.string("Edit Recipe", defaultValue: "Edit Recipe", locale: locale))
             .navigationBarTitleDisplayMode(.inline)
+            .environment(\.editMode, $listEditMode)
             .onChange(of: selectedPhotoItem) { newItem in
                 Task {
                     if let data = try? await newItem?.loadTransferable(type: Data.self),
@@ -385,12 +453,25 @@ struct EditRecipeView: View {
             name: newIngredientName.trimmed()
         )
         ingredients.append(newIng)
+        normalizeIngredientPositions()
         newIngredientAmount = ""
         newIngredientName = ""
     }
 
-    private func deleteIngredient(at offsets: IndexSet) {
-        ingredients.remove(atOffsets: offsets)
+    private func deleteIngredient(id: UUID) {
+        ingredients.removeAll { $0.id == id }
+        normalizeIngredientPositions()
+    }
+
+    private func moveIngredients(from source: IndexSet, to destination: Int) {
+        ingredients.move(fromOffsets: source, toOffset: destination)
+        normalizeIngredientPositions()
+    }
+
+    private func normalizeIngredientPositions() {
+        for index in ingredients.indices {
+            ingredients[index].position = index
+        }
     }
 
     private func addInstruction() {
@@ -404,15 +485,22 @@ struct EditRecipeView: View {
         newInstructionText = ""
     }
 
-    private func deleteInstruction(at offsets: IndexSet) {
-        instructions.remove(atOffsets: offsets)
+    private func deleteInstruction(id: UUID) {
+        instructions.removeAll { $0.id == id }
+        for index in instructions.indices {
+            instructions[index].number = index + 1
+        }
+    }
+
+    private func moveInstructions(from source: IndexSet, to destination: Int) {
+        instructions.move(fromOffsets: source, toOffset: destination)
         for index in instructions.indices {
             instructions[index].number = index + 1
         }
     }
 
     private func saveChanges() {
-        let parsedTags = tagsText
+        let parsedTags = tagsDraft.text
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
@@ -434,6 +522,7 @@ struct EditRecipeView: View {
         result.servings = servings
         result.prepTimeMinutes = prepTimeMinutes
         result.tags = parsedTags
+        normalizeIngredientPositions()
         result.ingredients = ingredients
         result.instructions = instructions
 
@@ -448,6 +537,28 @@ struct EditRecipeView: View {
             store.update(result)
         }
         dismiss()
+    }
+}
+
+/// Mantém a digitação das tags fora da renderização pesada do formulário.
+private final class TagsDraft {
+    var text: String
+
+    init(text: String = "") {
+        self.text = text
+    }
+}
+
+private struct TagsTextField: View {
+    let draft: TagsDraft
+
+    var body: some View {
+        TextField(
+            "e.g. Pasta, Italian, Quick",
+            text: Binding(get: { draft.text }, set: { draft.text = $0 })
+        )
+        .textInputAutocapitalization(.words)
+        .autocorrectionDisabled()
     }
 }
 

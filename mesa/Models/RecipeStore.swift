@@ -444,8 +444,8 @@ final class RecipeStore: ObservableObject {
             authorID: snapshot.authorID,
             authorDisplayName: snapshot.authorDisplayName,
             authorAvatarData: encodedAvatar(snapshot.authorAvatar),
-            ingredients: snapshot.ingredients.map {
-                Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
+            ingredients: snapshot.ingredients.enumerated().map { index, ingredient in
+                Ingredient(id: ingredient.id, position: ingredient.position ?? index, amount: ingredient.amount, name: ingredient.name)
             },
             instructions: snapshot.instructions.sorted { $0.number < $1.number }.map {
                 InstructionStep(id: $0.id, number: $0.number, text: $0.text)
@@ -471,8 +471,8 @@ final class RecipeStore: ObservableObject {
         recipe.authorDisplayName = snapshot.authorDisplayName
         recipe.authorAvatarData = encodedAvatar(snapshot.authorAvatar)
         recipe.imageData = snapshot.imageData
-        recipe.ingredients = snapshot.ingredients.map {
-            Ingredient(id: $0.id, amount: $0.amount, name: $0.name)
+        recipe.ingredients = snapshot.ingredients.enumerated().map { index, ingredient in
+            Ingredient(id: ingredient.id, position: ingredient.position ?? index, amount: ingredient.amount, name: ingredient.name)
         }
         recipe.instructions = snapshot.instructions.sorted { $0.number < $1.number }.map {
             InstructionStep(id: $0.id, number: $0.number, text: $0.text)
@@ -546,6 +546,7 @@ final class RecipeStore: ObservableObject {
                 sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
             )
             recipes = try modelContext.fetch(descriptor)
+            normalizeIngredientPositions()
         } catch {
             print("[RecipeStore] Não foi possível consultar o SwiftData:", error)
             recipes = []
@@ -577,6 +578,22 @@ final class RecipeStore: ObservableObject {
             print("[RecipeStore] Não foi possível consultar as listas:", error)
             lists = []
         }
+    }
+
+    /// Migra receitas salvas antes de `Ingredient.position` existir, usando a
+    /// ordem carregada no contexto uma única vez.
+    private func normalizeIngredientPositions() {
+        var changed = false
+        for recipe in recipes {
+            let positions = recipe.ingredients.map(\.position)
+            let hasSequentialPositions = positions.sorted() == Array(recipe.ingredients.indices)
+            guard !hasSequentialPositions else { continue }
+            for (index, ingredient) in recipe.ingredients.enumerated() {
+                ingredient.position = index
+            }
+            changed = true
+        }
+        if changed { saveContext() }
     }
 
     private static func loadLegacyRecipes() -> [Recipe]? {

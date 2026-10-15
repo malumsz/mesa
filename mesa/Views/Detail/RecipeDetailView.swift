@@ -430,15 +430,17 @@ struct RecipeDetailView: View {
                 )
             }
 
-            Text(recipe.title)
-                .font(.system(size: 38, weight: .bold))
-                .foregroundStyle(Color.appTextPrimary)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(recipe.title)
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundStyle(Color.appTextPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-            Text(recipe.summary)
-                .font(.system(size: 17, weight: .regular))
-                .foregroundStyle(Color.appTextSecondary)
-                .fixedSize(horizontal: false, vertical: true)
+                Text(recipe.summary)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             infoRow
 
@@ -816,7 +818,7 @@ struct RecipeDetailView: View {
     }
 
     private func ingredientsMentioned(in step: InstructionStep) -> [Ingredient] {
-        return recipe.ingredients.filter { ingredient in
+        return recipe.orderedIngredients.filter { ingredient in
             guard ingredientIsExplicitlyMentioned(ingredient, in: step) else {
                 return false
             }
@@ -874,7 +876,7 @@ struct RecipeDetailView: View {
                     horizontalSpacing: 12,
                     verticalSpacing: 14
                 ) {
-                    ForEach(recipe.ingredients) { ingredient in
+                    ForEach(recipe.orderedIngredients) { ingredient in
                         GridRow(alignment: .firstTextBaseline) {
                             Text(scaledAmount(for: ingredient.amount))
                                 .font(.system(size: 17, weight: .semibold))

@@ -34,6 +34,8 @@ struct CloudRecipeListSnapshot: Sendable {
 
 struct CloudIngredient: Codable, Sendable {
     let id: UUID
+    /// Optional para aceitar receitas gravadas antes de a posição ser enviada.
+    let position: Int?
     let amount: String
     let name: String
 }
@@ -434,8 +436,8 @@ private struct CloudRecipeUpsert: Encodable {
         tags = recipe.tags
         prepTimeMinutes = recipe.prepTimeMinutes
         servings = recipe.servings
-        ingredients = recipe.ingredients.map {
-            CloudIngredient(id: $0.id, amount: $0.amount, name: $0.name)
+        ingredients = recipe.orderedIngredients.map {
+            CloudIngredient(id: $0.id, position: $0.position, amount: $0.amount, name: $0.name)
         }
         instructions = recipe.orderedInstructions.map {
             CloudInstruction(id: $0.id, number: $0.number, text: $0.text)
