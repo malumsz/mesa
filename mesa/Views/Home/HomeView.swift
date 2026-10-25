@@ -24,9 +24,14 @@ struct HomeView: View {
     @State private var selectedListID: UUID?
     @State private var sharedImportURL: String?
     @State private var recommendationDate = Date()
+    @FocusState private var isSearchFocused: Bool
+
+    private var normalizedSearch: String {
+        searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     private var shouldShowRecommendations: Bool {
-        searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        normalizedSearch.isEmpty &&
             selectedCategory == "See All" &&
             !store.recipes.isEmpty
     }
@@ -46,8 +51,11 @@ struct HomeView: View {
                 recipe.tags.contains(selectedCategory)
 
             let matchesSearch =
-                searchText.isEmpty ||
-                recipe.title.localizedCaseInsensitiveContains(searchText)
+                normalizedSearch.isEmpty ||
+                recipe.title.range(
+                    of: normalizedSearch,
+                    options: [.caseInsensitive, .diacriticInsensitive]
+                ) != nil
 
             return matchesCategory && matchesSearch
         }
@@ -60,7 +68,6 @@ struct HomeView: View {
 
                 Color.appBackground
                     .ignoresSafeArea()
-                
 
                 currentTabContent
 
@@ -68,6 +75,8 @@ struct HomeView: View {
                     showingAddOptions = true
                 }
                 .padding(.bottom, 10)
+                // O teclado cobre a tab bar em vez de empurrá-la (e relayoutar a tela toda).
+                .ignoresSafeArea(.keyboard, edges: .bottom)
             }
             .navigationBarHidden(true)
             .navigationDestination(item: $selectedRecipeID) { recipeID in
@@ -115,16 +124,10 @@ struct HomeView: View {
                 .environment(\.locale, Locale(identifier: appLanguage))
             }
 
-            // TODO: trocar pelo ImportFromPhotoView quando ele existir
             .sheet(isPresented: $showingImportFromPhoto) {
-                ContentUnavailableView(
-                    "Import from Photo",
-                    systemImage: "photo.on.rectangle.angled",
-                    description: Text("Coming soon")
-                )
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-                .presentationBackground(Color.appBackground)
+                ImportFromPhotoView { newRecipe in
+                    store.add(newRecipe)
+                }
                 .environment(\.locale, Locale(identifier: appLanguage))
             }
 
@@ -145,7 +148,7 @@ struct HomeView: View {
             ) { recipe in
 
                 Button("Delete", role: .destructive) {
-                    withAnimation(.easeInOut(duration: 0.25)) {
+                    withAnimation(.smooth(duration: 0.3)) {
                         store.delete(recipe)
                     }
                 }
@@ -207,21 +210,40 @@ struct HomeView: View {
 
     // MARK: - List
 
+    // Cada bloco do topo é uma linha própria da List. Antes, busca + categorias +
+    // recomendações viviam numa única linha: ao digitar a 1ª letra as recomendações
+    // sumiam, a altura da linha mudava e o campo de busca era recriado (travava).
     private var recipesList: some View {
 
         List {
 
-            headerSection
+            searchBar
+                .homeRowStyle(top: 16, bottom: 12)
+
+            categoriesSection
+                .homeRowStyle(bottom: 16)
+
+            if shouldShowRecommendations {
+                RecipeRecommendationsView(
+                    recipes: recommendedRecipes,
+                    period: MealPeriod.current(at: recommendationDate),
+                    currentUserID: authManager.currentUser?.id,
+                    onSelect: { selectedRecipeID = $0.id }
+                )
+                .homeRowStyle(bottom: 16)
+            }
+
+            recipesHeader
+                .homeRowStyle(bottom: 12)
+
+            if filteredRecipes.isEmpty && !store.recipes.isEmpty {
+                ContentUnavailableView.search(
+                    text: normalizedSearch.isEmpty ? selectedCategory : normalizedSearch
+                )
+                .foregroundStyle(Color.appTextSecondary)
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
-                .listRowInsets(
-                    EdgeInsets(
-                        top: 16,
-                        leading: 20,
-                        bottom: 8,
-                        trailing: 20
-                    )
-                )
+            }
 
             ForEach(filteredRecipes) { recipe in
 
@@ -237,17 +259,7 @@ struct HomeView: View {
                 }
                 .frame(maxWidth: .infinity)
                 .buttonStyle(.plain)
-
-                .listRowSeparator(.hidden)
-                .listRowBackground(Color.clear)
-                .listRowInsets(
-                    EdgeInsets(
-                        top: 0,
-                        leading: 20,
-                        bottom: 14,
-                        trailing: 20
-                    )
-                )
+                .homeRowStyle(bottom: 14)
 
                 // Swipe para deletar continua funcionando
                 .swipeActions(
@@ -268,17 +280,12 @@ struct HomeView: View {
                         )
                     }
                 }
-
-                .transition(
-                    .opacity.combined(
-                        with: .scale(scale: 0.96)
-                    )
-                )
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .background(Color.appBackground)
+        .scrollDismissesKeyboard(.interactively)
 
         // Espaço para a tab bar flutuante
         .safeAreaInset(edge: .bottom) {
@@ -286,11 +293,12 @@ struct HomeView: View {
                 .frame(height: 90)
         }
 
-        .animation(
-            .easeInOut(duration: 0.25),
-            value: filteredRecipes
-        )
+        // Compara só os ids (barato) em vez de comparar as receitas inteiras.
+        .animation(.smooth(duration: 0.35), value: filteredRecipes.map(\.id))
+        .animation(.smooth(duration: 0.35), value: shouldShowRecommendations)
 
+        // Fade no topo ao rolar e na base, atrás da tab bar flutuante.
+        .scrollFade(.vertical, leading: 20, trailing: 80)
     }
 
     private var favoritesList: some View {
@@ -326,9 +334,7 @@ struct HomeView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .buttonStyle(.plain)
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 14, trailing: 20))
+                    .homeRowStyle(bottom: 14)
                 }
             }
         }
@@ -338,48 +344,30 @@ struct HomeView: View {
         .safeAreaInset(edge: .bottom) {
             Color.clear.frame(height: 90)
         }
+        .animation(.smooth(duration: 0.35), value: favorites.map(\.id))
+        .scrollFade(.vertical, leading: 20, trailing: 80)
     }
 
     // MARK: - Header
 
-    private var headerSection: some View {
+    private var recipesHeader: some View {
+        HStack {
+            Text("My Recipes")
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.appTextPrimary)
 
-        VStack(
-            alignment: .leading,
-            spacing: 20
-        ) {
+            Text("\(filteredRecipes.count)")
+                .font(MesaTypography.caption.weight(.semibold))
+                .foregroundStyle(Color.appTextSecondary)
+                .monospacedDigit()
+                .contentTransition(.numericText())
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(Color.appSurface))
 
-            searchBar
+            Spacer()
 
-            categoriesSection
-
-            if shouldShowRecommendations {
-                RecipeRecommendationsView(
-                    recipes: recommendedRecipes,
-                    period: MealPeriod.current(at: recommendationDate),
-                    currentUserID: authManager.currentUser?.id,
-                    onSelect: { selectedRecipeID = $0.id }
-                )
-                .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-
-            HStack {
-                Text("My Recipes")
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
-                    .foregroundStyle(Color.appTextPrimary)
-
-                Text("\(filteredRecipes.count)")
-                    .font(MesaTypography.caption.weight(.semibold))
-                    .foregroundStyle(Color.appTextSecondary)
-                    .monospacedDigit()
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(Color.appSurface))
-
-                Spacer()
-
-                syncIndicator
-            }
+            syncIndicator
         }
     }
 
@@ -431,47 +419,70 @@ struct HomeView: View {
 
             TextField("Search recipes", text: $searchText)
                 .foregroundStyle(Color.appTextPrimary)
+                .focused($isSearchFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+
+            if !searchText.isEmpty {
+                Button {
+                    searchText = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Color.appTextSecondary)
+                }
+                .buttonStyle(.plain)
+                .transition(.scale.combined(with: .opacity))
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .background(Capsule().fill(Color.appSurface))
+        .contentShape(Capsule())
+        .onTapGesture { isSearchFocused = true }
+        .animation(.snappy(duration: 0.2), value: searchText.isEmpty)
     }
 
     private var categoriesSection: some View {
 
-        VStack(alignment: .leading, spacing: 0) {
-            ScrollView(
-                .horizontal,
-                showsIndicators: false
-            ) {
+        ScrollView(
+            .horizontal,
+            showsIndicators: false
+        ) {
 
-                HStack(spacing: 10) {
+            HStack(spacing: 10) {
 
-                    ForEach(MockData.categories.filter { $0.name != "See All" }) { category in
+                ForEach(MockData.categories.filter { $0.name != "See All" }) { category in
 
-                        Button {
-                            withAnimation(
-                                .easeInOut(duration: 0.25)
-                            ) {
-                                selectedCategory = selectedCategory == category.name
-                                    ? "See All"
-                                    : category.name
-                            }
-
-                        } label: {
-
-                            CategoryChip(
-                                title: category.name,
-                                isSelected:
-                                    selectedCategory == category.name
-                            )
+                    Button {
+                        withAnimation(.snappy(duration: 0.3)) {
+                            selectedCategory = selectedCategory == category.name
+                                ? "See All"
+                                : category.name
                         }
-                        .buttonStyle(.plain)
+
+                    } label: {
+
+                        CategoryChip(
+                            title: category.name,
+                            isSelected:
+                                selectedCategory == category.name
+                        )
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(.vertical, 2)
             }
+            .padding(.vertical, 2)
         }
+        .scrollFade(.horizontal)
+        .sensoryFeedback(.selection, trigger: selectedCategory)
+    }
+}
+
+private extension View {
+    func homeRowStyle(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: top, leading: 20, bottom: bottom, trailing: 20))
     }
 }
 

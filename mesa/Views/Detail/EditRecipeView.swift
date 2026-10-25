@@ -528,7 +528,9 @@ struct EditRecipeView: View {
 
         // Salva os bytes da imagem selecionada
         if let recipeUIImage {
-            result.imageData = recipeUIImage.jpegData(compressionQuality: 0.8)
+            result.imageData = recipeUIImage
+                .resizedToFit(maxDimension: 1600)
+                .jpegData(compressionQuality: 0.8)
         }
 
         if isNewRecipe {

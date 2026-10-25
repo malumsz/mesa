@@ -25,6 +25,7 @@ struct RecipeRecommendationsView: View {
                 }
                 .padding(.vertical, 2)
             }
+            .scrollFade(.horizontal)
         }
     }
 }

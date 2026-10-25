@@ -1,8 +1,6 @@
 import SwiftUI
-import PhotosUI
 import UniformTypeIdentifiers
 import AVFoundation
-import UIKit
 import Supabase
 
 struct ImportFromVideoView: View {
@@ -20,163 +18,64 @@ struct ImportFromVideoView: View {
     @State private var isQuotaExhausted = false
     @State private var importedRecipes: [Recipe] = []
     @State private var importOutcome: RecipeImportOutcome?
-    @State private var supplementalText = ""
-    @State private var selectedImages: [PhotosPickerItem] = []
-    @State private var imageDataURLs: [String] = []
     @State private var showingVideoPicker = false
     @State private var didStartSharedImport = false
+    @State private var importTask: Task<Void, Never>?
+    @FocusState private var isURLFocused: Bool
 
     init(initialURL: String = "", onSaveRecipe: ((Recipe) -> Bool)? = nil) {
         _urlText = State(initialValue: initialURL)
         self.onSaveRecipe = onSaveRecipe
     }
-    @State private var importTask: Task<Void, Never>?
+
+    private var canImport: Bool {
+        !urlText.trimmed().isEmpty && !isLoading && !isQuotaExhausted
+    }
 
     var body: some View {
         NavigationStack {
-            Form {
-                // MARK: - Input Section
-                Section {
-                    TextField("Cole o link do YouTube, TikTok, Instagram ou site", text: $urlText)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .keyboardType(.URL)
-                } header: {
-                    Text("Link do Vídeo")
-                } footer: {
-                    Text("Insira uma URL do YouTube, TikTok, Instagram ou de uma página de receita.")
-                }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    linkCard
+                    savedVideoRow
 
-                Section("Outras formas de importar") {
-                    TextEditor(text: $supplementalText)
-                        .frame(minHeight: 90)
-                        .overlay(alignment: .topLeading) {
-                            if supplementalText.isEmpty {
-                                Text("Cole a legenda, ingredientes ou modo de preparo")
-                                    .foregroundStyle(.tertiary)
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 8)
-                                    .allowsHitTesting(false)
-                            }
-                        }
+                    ImportStatusSection(
+                        isLoading: isLoading,
+                        loadingText: loadingStatusText,
+                        errorMessage: errorMessage,
+                        isQuotaExhausted: isQuotaExhausted,
+                        outcome: importOutcome,
+                        needsInputFallback: "Não consegui ler a receita só pelo link. Escolha o vídeo salvo ou use Importar de foto."
+                    )
 
-                    PhotosPicker(selection: $selectedImages, maxSelectionCount: 6, matching: .images) {
-                        Label("Adicionar capturas (até 6)", systemImage: "photo.on.rectangle.angled")
-                    }
-
-                    Button {
-                        if authManager.isAuthenticated {
-                            showingVideoPicker = true
+                    ImportedRecipesSection(recipes: importedRecipes) { savedRecipe in
+                        let didSave = onSaveRecipe?(savedRecipe) ?? store.add(savedRecipe)
+                        if didSave {
+                            dismiss()
                         } else {
-                            errorMessage = AppLocalization.string(
-                                "import.error.login_video",
-                                defaultValue: "Sign in to import a saved video.",
-                                locale: locale
-                            )
-                        }
-                    } label: {
-                        Label("Escolher vídeo salvo (3 min / 100 MB)", systemImage: "video")
-                    }
-
-                    if !supplementalText.trimmed().isEmpty || !imageDataURLs.isEmpty {
-                        Button("Analisar texto e capturas") { importSupplementalContent() }
-                            .disabled(isLoading)
-                    }
-                }
-
-                // MARK: - Loading Indicator
-                if isLoading {
-                    Section {
-                        HStack(spacing: 12) {
-                            Spacer()
-                            ProgressView()
-                            Text(loadingStatusText)
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                            Spacer()
-                        }
-                        .padding(.vertical, 8)
-                    }
-                }
-
-                // MARK: - Error Handling
-                if let errorMessage {
-                    Section {
-                        Label {
-                            Text(errorMessage)
-                                .font(.footnote)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                        }
-                        .foregroundStyle(.red)
-                    }
-                }
-
-                if isQuotaExhausted {
-                    Section {
-                        Label {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text("Limite gratuito atingido")
-                                    .font(.subheadline.weight(.semibold))
-                                Text("As importações estão temporariamente indisponíveis. A cota será liberada automaticamente; tente novamente mais tarde.")
-                                    .font(.footnote)
-                            }
-                        } icon: {
-                            Image(systemName: "clock.badge.exclamationmark.fill")
-                        }
-                        .foregroundStyle(.orange)
-                    }
-                }
-
-                if let outcome = importOutcome, outcome.needsInput {
-                    Section("Preciso de mais informações") {
-                        Label(
-                            outcome.message ?? "Adicione texto, capturas de tela ou o vídeo salvo para completar a receita.",
-                            systemImage: "doc.badge.plus"
-                        )
-                        .font(.footnote)
-                    }
-                }
-
-                if let outcome = importOutcome,
-                   !outcome.sourceEvidence.isEmpty || !outcome.estimatedFields.isEmpty {
-                    Section("Como esta receita foi criada") {
-                        if !outcome.sourceEvidence.isEmpty {
-                            Label(outcome.sourceEvidence.joined(separator: " • "), systemImage: "checkmark.seal")
-                        }
-                        if !outcome.estimatedFields.isEmpty {
-                            Label("Estimado: \(outcome.estimatedFields.joined(separator: ", "))", systemImage: "wand.and.stars")
-                                .foregroundStyle(.orange)
+                            errorMessage = RecipeImportError.duplicateRecipe.localizedDescription
                         }
                     }
-                    .font(.footnote)
                 }
-
-                // MARK: - Parsed Recipes Result
-                if !importedRecipes.isEmpty {
-                    Section {
-                        ForEach(importedRecipes) { recipe in
-                            RecipePreviewCard(
-                                recipe: recipe,
-                                onSave: { savedRecipe in
-                                    let didSave = onSaveRecipe?(savedRecipe) ?? store.add(savedRecipe)
-                                    if didSave {
-                                        dismiss()
-                                    } else {
-                                        errorMessage = RecipeImportError.duplicateRecipe.localizedDescription
-                                    }
-                                }
-                            )
-                        }
-                    } header: {
-                        Text("Receitas Importadas (\(importedRecipes.count))")
-                    } footer: {
-                        Text("Confira os detalhes gerados pela IA antes de salvar na sua coleção.")
-                    }
-                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+                .animation(.smooth(duration: 0.3), value: importedRecipes.count)
             }
-            .navigationTitle("Importar Receita")
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.appBackground)
+            .navigationTitle("Import from Video")
             .navigationBarTitleDisplayMode(.inline)
+            .importBottomBar {
+                ImportPrimaryButton(
+                    title: "Importar",
+                    systemImage: "arrow.down.circle",
+                    isLoading: isLoading
+                ) {
+                    importRecipe()
+                }
+                .disabled(!canImport)
+            }
             .onAppear {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-simulateQuotaExhausted") {
@@ -190,9 +89,6 @@ struct ImportFromVideoView: View {
             }
             .onDisappear {
                 importTask?.cancel()
-            }
-            .onChange(of: selectedImages) { _, items in
-                Task { await prepareImages(items) }
             }
             .fileImporter(
                 isPresented: $showingVideoPicker,
@@ -214,18 +110,107 @@ struct ImportFromVideoView: View {
                              : AppLocalization.string("Cancelar", defaultValue: "Cancel", locale: locale))
                     }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Importar") {
-                        importRecipe()
-                    }
-                    .bold()
-                    .disabled(urlText.trimmed().isEmpty || isLoading || isQuotaExhausted)
-                }
             }
         }
     }
 
+    // MARK: - Seções
+
+    private var linkCard: some View {
+        ImportCard(
+            "Link do vídeo",
+            footer: "YouTube, TikTok, Instagram ou uma página de receita."
+        ) {
+            HStack(spacing: 10) {
+                Image(systemName: "link")
+                    .foregroundStyle(Color.appAccent)
+
+                TextField("Cole o link aqui", text: $urlText)
+                    .font(MesaTypography.subtitle.weight(.regular))
+                    .foregroundStyle(Color.appTextPrimary)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .submitLabel(.go)
+                    .focused($isURLFocused)
+                    .onSubmit {
+                        if canImport { importRecipe() }
+                    }
+
+                if urlText.isEmpty {
+                    PasteButton(payloadType: String.self) { strings in
+                        if let first = strings.first {
+                            urlText = first.trimmed()
+                        }
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonBorderShape(.capsule)
+                    .tint(Color.appAccent)
+                } else {
+                    Button {
+                        urlText = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Color.appTextSecondary)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(Capsule().fill(Color.appChip))
+        }
+    }
+
+    private var savedVideoRow: some View {
+        Button {
+            chooseSavedVideo()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "video.fill")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(Color.appAccent)
+                    .frame(width: 46, height: 46)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.appAccent.opacity(0.14)))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Escolher vídeo salvo")
+                        .font(MesaTypography.title)
+                        .foregroundStyle(Color.appTextPrimary)
+                    Text("Até 3 min e 100 MB")
+                        .font(MesaTypography.caption)
+                        .foregroundStyle(Color.appTextSecondary)
+                }
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.appTextSecondary)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color.appSurface))
+        }
+        .buttonStyle(.plain)
+        .disabled(isLoading || isQuotaExhausted)
+    }
+
+    // MARK: - Ações
+
+    private func chooseSavedVideo() {
+        if authManager.isAuthenticated {
+            showingVideoPicker = true
+        } else {
+            errorMessage = AppLocalization.string(
+                "import.error.login_video",
+                defaultValue: "Sign in to import a saved video.",
+                locale: locale
+            )
+        }
+    }
+
     private func importRecipe() {
+        isURLFocused = false
         errorMessage = nil
         importedRecipes = []
         importOutcome = nil
@@ -313,16 +298,6 @@ struct ImportFromVideoView: View {
         )
     }
 
-    private func importSupplementalContent() {
-        runImport {
-            try await YouTubeTranscriptService.shared.importContent(
-                text: supplementalText,
-                imageDataURLs: imageDataURLs,
-                sourceURL: urlText.trimmed().isEmpty ? "manual" : urlText.trimmed()
-            )
-        }
-    }
-
     private func importLocalVideo(_ url: URL) {
         guard let userID = authManager.currentUser?.id else { return }
         runImport {
@@ -371,6 +346,8 @@ struct ImportFromVideoView: View {
 
     private func runImport(_ operation: @escaping () async throws -> RecipeImportOutcome) {
         errorMessage = nil
+        importedRecipes = []
+        importOutcome = nil
         isLoading = true
         loadingStatusText = "Analisando a receita..."
         importTask?.cancel()
@@ -386,136 +363,17 @@ struct ImportFromVideoView: View {
                 }
             } catch {
                 await MainActor.run {
-                    errorMessage = error.localizedDescription
+                    if case RecipeImportError.quotaExhausted = error {
+                        isQuotaExhausted = true
+                        errorMessage = nil
+                    } else {
+                        errorMessage = error.localizedDescription
+                    }
                     isLoading = false
                     importTask = nil
                 }
             }
         }
-    }
-
-    private func prepareImages(_ items: [PhotosPickerItem]) async {
-        var encoded: [String] = []
-        var totalBytes = 0
-        var reachedLimit = false
-        for item in items {
-            guard let data = try? await item.loadTransferable(type: Data.self),
-                  let image = UIImage(data: data),
-                  let compressed = image.preparingThumbnail(of: CGSize(width: 1200, height: 1200))?.jpegData(compressionQuality: 0.55)
-            else { continue }
-            if totalBytes + compressed.count > 3 * 1024 * 1024 {
-                reachedLimit = true
-                break
-            }
-            totalBytes += compressed.count
-            encoded.append("data:image/jpeg;base64,\(compressed.base64EncodedString())")
-        }
-        await MainActor.run {
-            imageDataURLs = encoded
-            if reachedLimit {
-                errorMessage = "Algumas capturas não foram adicionadas para manter o envio abaixo de 4 MB."
-            }
-        }
-    }
-}
-
-// MARK: - Recipe Preview Subview
-
-private struct RecipePreviewCard: View {
-    @Bindable var recipe: Recipe
-    let onSave: (Recipe) -> Void
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            TextField("Título", text: $recipe.title)
-                .font(.headline)
-
-            if !recipe.summary.isEmpty {
-                TextField("Resumo", text: $recipe.summary, axis: .vertical)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            HStack(spacing: 16) {
-                Label(recipe.formattedTime, systemImage: "clock")
-                Label(recipe.formattedServings(locale: locale), systemImage: "person.2")
-            }
-            .font(.caption)
-            .foregroundStyle(.secondary)
-
-            if !recipe.tags.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(recipe.tags, id: \.self) { tag in
-                            Text("#\(tag)")
-                                .font(.caption2)
-                                .fontWeight(.medium)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 4)
-                                .background(Color.accentColor.opacity(0.12))
-                                .cornerRadius(6)
-                        }
-                    }
-                }
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Ingredientes (\(recipe.ingredients.count))")
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.secondary)
-
-                ForEach(recipe.ingredients) { item in
-                    HStack {
-                        TextField("Quantidade", text: Binding(
-                            get: { item.amount }, set: { item.amount = $0 }
-                        ))
-                            .fontWeight(.medium)
-                            .frame(maxWidth: 110)
-                        TextField("Ingrediente", text: Binding(
-                            get: { item.name }, set: { item.name = $0 }
-                        ))
-                    }
-                    .font(.footnote)
-                }
-            }
-
-            Divider()
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Modo de Preparo (\(recipe.instructions.count) passos)")
-                    .font(.caption)
-                    .fontWeight(.bold)
-                    .foregroundStyle(.secondary)
-
-                ForEach(recipe.orderedInstructions) { step in
-                    HStack(alignment: .top) {
-                        Text("\(step.number).")
-                            .fontWeight(.bold)
-                        TextField("Passo", text: Binding(
-                            get: { step.text }, set: { step.text = $0 }
-                        ), axis: .vertical)
-                    }
-                    .font(.footnote)
-                }
-            }
-
-            Button(action: { onSave(recipe) }) {
-                HStack {
-                    Spacer()
-                    Label("Salvar Receita", systemImage: "square.and.arrow.down")
-                        .fontWeight(.semibold)
-                    Spacer()
-                }
-                .padding(.vertical, 8)
-            }
-            .buttonStyle(.borderedProminent)
-            .padding(.top, 4)
-        }
-        .padding(.vertical, 8)
     }
 }
 
