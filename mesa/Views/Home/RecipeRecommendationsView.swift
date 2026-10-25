@@ -8,17 +8,12 @@ struct RecipeRecommendationsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: period.iconName)
-                    .foregroundStyle(Color.appAccent)
-
-                Text(LocalizedStringKey(period.titleKey))
-                    .font(.headline)
-                    .foregroundStyle(Color.appTextPrimary)
-            }
+            Text("Something fast?")
+                .font(.system(size: 20, weight: .bold, design: .rounded))
+                .foregroundStyle(Color.appTextPrimary)
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     ForEach(recipes) { recipe in
                         Button {
                             onSelect(recipe)
@@ -54,7 +49,8 @@ private struct RecommendationCard: View {
         VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .bottomTrailing) {
                 RecipeImage(imageName: recipe.imageName, imageData: recipe.imageData)
-                    .frame(width: 210, height: 108)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 112)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 if recipe.isAuthoredByAnotherUser(than: currentUserID) {
@@ -70,20 +66,51 @@ private struct RecommendationCard: View {
             }
 
             Text(recipe.title)
-                .font(.subheadline.weight(.semibold))
+                .font(MesaTypography.subtitle)
                 .foregroundStyle(Color.appTextPrimary)
                 .lineLimit(1)
 
-            Label(recipe.formattedTime, systemImage: "clock")
-                .font(.caption.weight(.medium))
-                .foregroundStyle(Color.appTextSecondary)
+            HStack(spacing: 4) {
+                RecommendationMetaBadge(icon: "clock.fill", text: recipe.formattedTime)
+                RecommendationMetaBadge(
+                    icon: "fork.knife",
+                    text: recipe.formattedServings(locale: .current)
+                )
+
+                Spacer(minLength: 0)
+
+                Image(systemName: "heart.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.appOnAccent)
+                    .frame(width: 26, height: 26)
+                    .background(Circle().fill(Color.appAccent))
+            }
         }
-        .frame(width: 210, alignment: .leading)
-        .padding(10)
+        .frame(width: 170, alignment: .leading)
+        .padding(8)
         .background(
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .fill(Color.appSurface)
         )
         .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+private struct RecommendationMetaBadge: View {
+    let icon: String
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 3) {
+            Image(systemName: icon)
+            Text(text)
+                .lineLimit(1)
+        }
+        .font(.system(size: 10, weight: .semibold, design: .rounded))
+        .foregroundStyle(Color.appTextSecondary)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Color.appChip))
+        .fixedSize(horizontal: true, vertical: false)
     }
 }

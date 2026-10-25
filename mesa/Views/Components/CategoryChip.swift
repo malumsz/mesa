@@ -6,7 +6,7 @@ struct CategoryChip: View {
 
     var body: some View {
         Text(LocalizedStringKey(title))
-            .font(.subheadline.weight(.semibold))
+            .font(MesaTypography.title)
             .foregroundStyle(isSelected ? Color.appOnAccent : Color.appTextPrimary)
             .padding(.horizontal, 18)
             .padding(.vertical, 10)
@@ -26,8 +26,8 @@ struct TagChip: View {
         Text(title)
             .font(
                 isProminent
-                    ? .system(size: 17, weight: .semibold)
-                    : .caption.weight(.semibold)
+                    ? MesaTypography.title
+                    : MesaTypography.caption.weight(.semibold)
             )
             .foregroundStyle(Color.appOnAccent)
             .lineLimit(1)
@@ -40,17 +40,19 @@ struct TagChip: View {
 
 /// Badge pequeno neutro (fundo cinza) usado para info como tempo/porções na Home.
 struct MetaBadge: View {
-    let icon: String
+    var icon: String? = nil
     let text: String
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: icon)
+            if let icon {
+                Image(systemName: icon)
+            }
             Text(text)
                 .lineLimit(1)
         }
         .fixedSize(horizontal: true, vertical: false)
-        .font(.caption2.weight(.semibold))
+        .font(MesaTypography.caption.weight(.semibold))
         .foregroundStyle(Color.appTextSecondary)
         .padding(.horizontal, 9)
         .padding(.vertical, 5)

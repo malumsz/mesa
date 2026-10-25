@@ -15,7 +15,10 @@ struct RecipeImage: View {
         case "recipe_pizza":
             return ("circle.grid.cross.fill", [Color(hex: "B5471F"), Color(hex: "E0895A")])
         default:
-            return ("fork.knife", [Color.appAccent.opacity(0.35), Color.appAccent.opacity(0.15)])
+            return ("carrot.fill", [
+                Color(light: Color(hex: "FFE9CF"), dark: Color(hex: "3A2A1A")),
+                Color(light: Color(hex: "FFF5E8"), dark: Color(hex: "2B2118"))
+            ])
         }
     }
 
@@ -37,9 +40,16 @@ struct RecipeImage: View {
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         )
+
+                        let side = min(geometry.size.width, geometry.size.height)
+
+                        Circle()
+                            .fill(Color.appAccent.opacity(0.16))
+                            .frame(width: side * 0.56, height: side * 0.56)
+
                         Image(systemName: placeholder.icon)
-                            .font(.system(size: 28))
-                            .foregroundStyle(.white.opacity(0.9))
+                            .font(.system(size: side * 0.26, weight: .semibold))
+                            .foregroundStyle(imageName.isEmpty ? Color.appAccent : .white.opacity(0.9))
                     }
                 }
             }

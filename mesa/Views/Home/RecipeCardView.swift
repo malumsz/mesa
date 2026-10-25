@@ -8,35 +8,43 @@ struct RecipeCardView: View {
 
     var body: some View {
 
-        HStack(alignment: .top, spacing: 12) {
+        ZStack(alignment: .topTrailing) {
+            HStack(alignment: .top, spacing: 12) {
 
-            imageThumbnail
+                imageThumbnail
 
-            VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 6) {
 
-                metaRow
+                    metaRow
 
-                Text(recipe.title)
-                    .font(.headline)
-                    .foregroundStyle(Color.appTextPrimary)
-                    .lineLimit(1)
+                    Text(recipe.title)
+                        .font(MesaTypography.title)
+                        .foregroundStyle(Color.appTextPrimary)
+                        .lineLimit(1)
 
-                Text(recipe.summary)
-                    .font(.footnote)
-                    .foregroundStyle(Color.appTextSecondary)
-                    .lineLimit(2)
-
-                AdaptiveTagRow(tags: recipe.tags)
-                .padding(.top, 2)
+                    Text(recipe.summary)
+                        .font(MesaTypography.body)
+                        .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(3)
+                }
+                .padding(.trailing, recipe.isFavorite ? 26 : 0)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+
+            if recipe.isFavorite {
+                Image(systemName: "heart.fill")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(Color.appOnAccent)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Color.appAccent))
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 110, alignment: .leading)
         .padding(12)
         .contentShape(Rectangle())
         .background(
             RoundedRectangle(
-                cornerRadius: 20,
+                cornerRadius: 24,
                 style: .continuous
             )
             .fill(Color.appSurface)
@@ -72,47 +80,56 @@ struct RecipeCardView: View {
 
         HStack(spacing: 6) {
 
-            MetaBadge(
+            CardMetaBadge(
                 icon: "clock",
                 text: recipe.formattedTime
             )
 
-            MetaBadge(
-                icon: "fork.knife",
-                text: recipe.formattedServings(locale: locale)
-            )
+            CardMetaBadge(icon: "fork.knife", text: recipe.formattedServings(locale: locale))
+
+            recipeTagBadges
         }
     }
-}
 
-/// Mostra a maior quantidade de tags que cabe em uma única linha.
-/// Quando não há espaço para todas, a última cápsula indica quantas ficaram ocultas.
-private struct AdaptiveTagRow: View {
-    let tags: [String]
-
-    var body: some View {
-        if tags.isEmpty {
-            Color.clear.frame(height: 26)
-        } else {
+    @ViewBuilder
+    private var recipeTagBadges: some View {
+        if !recipe.tags.isEmpty {
             ViewThatFits(in: .horizontal) {
-                ForEach(Array(stride(from: tags.count, through: 1, by: -1)), id: \.self) { visibleCount in
-                    candidate(showing: visibleCount)
+                ForEach(Array(stride(from: recipe.tags.count, through: 0, by: -1)), id: \.self) { visibleCount in
+                    HStack(spacing: 6) {
+                        ForEach(Array(recipe.tags.prefix(visibleCount).enumerated()), id: \.offset) { _, tag in
+                            CardMetaBadge(text: tag)
+                        }
+
+                        let hiddenCount = recipe.tags.count - visibleCount
+                        if hiddenCount > 0 {
+                            CardMetaBadge(text: "+\(hiddenCount)")
+                        }
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
                 }
             }
         }
     }
+}
 
-    private func candidate(showing visibleCount: Int) -> some View {
-        HStack(spacing: 6) {
-            ForEach(Array(tags.prefix(visibleCount).enumerated()), id: \.offset) { _, tag in
-                TagChip(title: tag)
-            }
+private struct CardMetaBadge: View {
+    var icon: String? = nil
+    let text: String
 
-            let hiddenCount = tags.count - visibleCount
-            if hiddenCount > 0 {
-                TagChip(title: "+\(hiddenCount)")
+    var body: some View {
+        HStack(spacing: 3) {
+            if let icon {
+                Image(systemName: icon)
             }
+            Text(text)
+                .lineLimit(1)
         }
+        .font(.system(size: 10, weight: .semibold, design: .rounded))
+        .foregroundStyle(Color.appTextSecondary)
+        .padding(.horizontal, 5)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(Color.appChip))
         .fixedSize(horizontal: true, vertical: false)
     }
 }

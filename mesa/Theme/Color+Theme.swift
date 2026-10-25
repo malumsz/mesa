@@ -22,7 +22,7 @@ extension Color {
 
 extension Color {
     // Cor de destaque (laranja) — igual nos dois modos
-    static let appAccent = Color(hex: "EE8620")
+    static let appAccent = Color(hex: "F68B1F")
 
     // Creme usado nas experiências de marca e telas de confirmação.
     static let appCreamBackground = Color(
@@ -32,7 +32,7 @@ extension Color {
 
     // Fundo geral da tela
     static let appBackground = Color(
-        light: Color(hex: "F0F0F0"),
+        light: Color(hex: "F4F4F4"),
         dark: Color(hex: "1C1C1C")
     )
 
@@ -44,7 +44,7 @@ extension Color {
 
     // Fundo de chips não selecionados (categorias, tags)
     static let appChip = Color(
-        light: Color(hex: "E2E2E2"),
+        light: Color(hex: "E8E8E8"),
         dark: Color(hex: "3A3A3A")
     )
 

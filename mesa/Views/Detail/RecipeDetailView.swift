@@ -276,7 +276,7 @@ struct RecipeDetailView: View {
     private var headerImage: some View {
         RecipeImage(imageName: recipe.imageName, imageData: recipe.imageData)
             .frame(maxWidth: .infinity)
-            .frame(height: 430)
+            .frame(height: 370)
             .clipped()
     }
 
@@ -365,7 +365,7 @@ struct RecipeDetailView: View {
 
     private var detailCard: some View {
 
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 20) {
 
             Capsule()
                 .fill(Color.appTextSecondary.opacity(0.3))
@@ -410,14 +410,13 @@ struct RecipeDetailView: View {
                 }
             }
 
-            HStack(spacing: 6) {
-
+            HStack(spacing: 8) {
                 Image(systemName: "book.closed.fill")
-                    .font(.caption)
+                    .font(.subheadline)
                     .foregroundStyle(Color.appAccent)
 
                 Text(recipe.displaySource)
-                    .font(.system(size: 17, weight: .medium))
+                    .font(MesaTypography.subtitle)
                     .foregroundStyle(Color.appTextSecondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -432,12 +431,13 @@ struct RecipeDetailView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(recipe.title)
-                    .font(.system(size: 32, weight: .bold))
+                    .font(MesaTypography.display)
                     .foregroundStyle(Color.appTextPrimary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(recipe.summary)
-                    .font(.system(size: 17, weight: .regular))
+                    .font(MesaTypography.subtitle.weight(.regular))
+                    .lineSpacing(3)
                     .foregroundStyle(Color.appTextSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -544,7 +544,7 @@ struct RecipeDetailView: View {
             Text(recipe.formattedTime)
                 .foregroundStyle(Color.appTextSecondary)
         }
-        .font(.subheadline.weight(.semibold))
+        .font(MesaTypography.title)
         .fixedSize(horizontal: true, vertical: false)
     }
 
@@ -562,29 +562,23 @@ struct RecipeDetailView: View {
                     .frame(width: 92, alignment: .center)
             }
 
-            stepperButton(
-                icon: "minus",
-                isDisabled: servings <= 1
-            ) {
-                guard servings > 1 else { return }
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                    servings -= 1
+            HStack(spacing: 12) {
+                stepperButton(icon: "minus", isDisabled: servings <= 1) {
+                    guard servings > 1 else { return }
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.78)) {
+                        servings -= 1
+                    }
+                }
+
+                stepperButton(icon: "plus", isDisabled: servings >= 10) {
+                    guard servings < 10 else { return }
+                    withAnimation(.spring(response: 0.24, dampingFraction: 0.78)) {
+                        servings += 1
+                    }
                 }
             }
-
-            stepperButton(
-                icon: "plus",
-                isDisabled: servings >= 10
-            ) {
-                guard servings < 10 else { return }
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                    servings += 1
-                }
-            }
-
-            resetServingsButton
         }
-        .font(.subheadline.weight(.semibold))
+        .font(MesaTypography.title)
         .fixedSize(horizontal: true, vertical: false)
     }
 
@@ -626,26 +620,6 @@ struct RecipeDetailView: View {
         .opacity(isDisabled ? 0.75 : 1)
     }
 
-    private var resetServingsButton: some View {
-        let isReset = servings == recipe.servings
-
-        return Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                servings = recipe.servings
-            }
-        } label: {
-            Image(systemName: "arrow.counterclockwise")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(Color.appTextSecondary)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(Color.appChip))
-        }
-        .buttonStyle(.plain)
-        .disabled(isReset)
-        .opacity(isReset ? 0.42 : 0.9)
-        .accessibilityLabel(Text("Reset servings"))
-    }
-
     // MARK: - Segmented control
 
     private var segmentControl: some View {
@@ -671,7 +645,7 @@ struct RecipeDetailView: View {
 
                     HStack(spacing: 7) {
                         Text(segment.title)
-                            .font(.subheadline.weight(.semibold))
+                            .font(MesaTypography.title)
 
                         if segment == .ingredients {
                             Text("\(segmentCount(for: segment))")
@@ -768,7 +742,7 @@ struct RecipeDetailView: View {
                     ) {
 
                         Text("\(step.number).")
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(MesaTypography.title)
                             .foregroundStyle(Color.appAccent)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
@@ -779,7 +753,8 @@ struct RecipeDetailView: View {
 
                         VStack(alignment: .leading, spacing: 10) {
                             Text(step.text)
-                                .font(.system(size: 17, weight: .regular))
+                                .font(MesaTypography.title.weight(.regular))
+                                .lineSpacing(3)
                                 .foregroundStyle(Color.appTextPrimary)
 
                             ingredientSupport(for: step)
@@ -879,7 +854,7 @@ struct RecipeDetailView: View {
                     ForEach(recipe.orderedIngredients) { ingredient in
                         GridRow(alignment: .firstTextBaseline) {
                             Text(scaledAmount(for: ingredient.amount))
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(MesaTypography.title)
                                 .foregroundStyle(Color.appAccent)
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
@@ -888,7 +863,7 @@ struct RecipeDetailView: View {
                                 .gridColumnAlignment(.trailing)
 
                             Text(ingredient.name)
-                                .font(.system(size: 17, weight: .regular))
+                                .font(MesaTypography.title.weight(.regular))
                                 .foregroundStyle(Color.appTextPrimary)
                                 .gridColumnAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)

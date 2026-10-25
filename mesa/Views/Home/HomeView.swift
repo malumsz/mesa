@@ -16,6 +16,8 @@ struct HomeView: View {
     @State private var showingAddOptions = false
     @State private var showingAddRecipe = false
     @State private var showingImportFromVideo = false
+    @State private var showingImportFromPhoto = false
+    @State private var pendingAddOption: AddRecipeOption?
     @State private var recipeToDelete: Recipe?
     @State private var showDeleteConfirmation = false
     @State private var selectedRecipeID: UUID?
@@ -75,18 +77,26 @@ struct HomeView: View {
                 RecipeListDetailView(listID: listID)
             }
 
-            .confirmationDialog(
-                "Add a Recipe",
-                isPresented: $showingAddOptions,
-                titleVisibility: .visible
-            ) {
-                Button("Add Manually") {
-                    showingAddRecipe = true
+            // Drawer "Adicionar receita". A próxima tela só abre no onDismiss,
+            // porque o SwiftUI não apresenta dois sheets ao mesmo tempo.
+            .sheet(isPresented: $showingAddOptions, onDismiss: {
+                guard let option = pendingAddOption else { return }
+                pendingAddOption = nil
+                switch option {
+                case .manual: showingAddRecipe = true
+                case .video: showingImportFromVideo = true
+                case .photo: showingImportFromPhoto = true
                 }
-                Button("Import from Video") {
-                    showingImportFromVideo = true
+            }) {
+                AddRecipeSheet { option in
+                    pendingAddOption = option
+                    showingAddOptions = false
                 }
-                Button("Cancel", role: .cancel) {}
+                .presentationDetents([.height(380)])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(32)
+                .presentationBackground(Color.appBackground)
+                .environment(\.locale, Locale(identifier: appLanguage))
             }
 
             .sheet(isPresented: $showingAddRecipe) {
@@ -102,6 +112,19 @@ struct HomeView: View {
                 ImportFromVideoView(initialURL: sharedImportURL ?? "") { newRecipe in
                     store.add(newRecipe)
                 }
+                .environment(\.locale, Locale(identifier: appLanguage))
+            }
+
+            // TODO: trocar pelo ImportFromPhotoView quando ele existir
+            .sheet(isPresented: $showingImportFromPhoto) {
+                ContentUnavailableView(
+                    "Import from Photo",
+                    systemImage: "photo.on.rectangle.angled",
+                    description: Text("Coming soon")
+                )
+                .presentationDetents([.medium])
+                .presentationDragIndicator(.visible)
+                .presentationBackground(Color.appBackground)
                 .environment(\.locale, Locale(identifier: appLanguage))
             }
 
@@ -328,6 +351,8 @@ struct HomeView: View {
 
             searchBar
 
+            categoriesSection
+
             if shouldShowRecommendations {
                 RecipeRecommendationsView(
                     recipes: recommendedRecipes,
@@ -338,12 +363,18 @@ struct HomeView: View {
                 .transition(.opacity.combined(with: .move(edge: .top)))
             }
 
-            categoriesSection
-
             HStack {
-                Text("Recipes")
-                    .font(.headline)
+                Text("My Recipes")
+                    .font(.system(size: 20, weight: .bold, design: .rounded))
                     .foregroundStyle(Color.appTextPrimary)
+
+                Text("\(filteredRecipes.count)")
+                    .font(MesaTypography.caption.weight(.semibold))
+                    .foregroundStyle(Color.appTextSecondary)
+                    .monospacedDigit()
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
+                    .background(Capsule().fill(Color.appSurface))
 
                 Spacer()
 
@@ -353,30 +384,19 @@ struct HomeView: View {
     }
 
     private var syncIndicator: some View {
-        HStack(spacing: 6) {
-            switch store.syncStatus {
-            case .localOnly:
-                Image(systemName: "icloud.slash")
-                Text("Somente neste aparelho")
-            case .syncing:
+        Group {
+            if store.syncStatus == .syncing {
                 ProgressView()
                     .controlSize(.small)
                     .tint(Color.appAccent)
-                Text("Sincronizando...")
-            case .synced:
-                Image(systemName: "checkmark.icloud.fill")
-                Text("Sincronizado")
-            case .failed:
-                Image(systemName: "exclamationmark.icloud.fill")
-                Text("Erro ao sincronizar")
+            } else {
+                Image(systemName: syncIndicatorIcon)
             }
         }
-        .font(.caption.weight(.semibold))
+        .font(MesaTypography.title)
         .foregroundStyle(syncIndicatorColor)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(Capsule().fill(syncIndicatorColor.opacity(0.12)))
-        .contentShape(Capsule())
+        .frame(width: 28, height: 28)
+        .contentShape(Circle())
         .onTapGesture {
             guard store.syncStatus == .failed,
                   let userID = authManager.currentUser?.id else { return }
@@ -392,59 +412,34 @@ struct HomeView: View {
         }
     }
 
+    private var syncIndicatorIcon: String {
+        switch store.syncStatus {
+        case .localOnly: "icloud.slash"
+        case .syncing: "arrow.triangle.2.circlepath.icloud"
+        case .synced: "checkmark.icloud.fill"
+        case .failed: "exclamationmark.icloud.fill"
+        }
+    }
+
     // MARK: - Sections
 
     private var searchBar: some View {
 
-        HStack(spacing: 12) {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Color.appTextSecondary)
 
-            HStack(spacing: 8) {
-
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(Color.appTextSecondary)
-
-                TextField(
-                    "Search recipes",
-                    text: $searchText
-                )
+            TextField("Search recipes", text: $searchText)
                 .foregroundStyle(Color.appTextPrimary)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
-            .background(
-                Capsule()
-                    .fill(Color.appSurface)
-            )
-
-            Button {
-
-                // TODO: abrir filtros avançados
-
-            } label: {
-
-                Image(systemName: "slider.horizontal.3")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.appOnAccent)
-                    .frame(width: 44, height: 44)
-                    .background(
-                        Circle()
-                            .fill(Color.appAccent)
-                    )
-            }
         }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+        .background(Capsule().fill(Color.appSurface))
     }
 
     private var categoriesSection: some View {
 
-        VStack(
-            alignment: .leading,
-            spacing: 12
-        ) {
-
-            Text("Categories")
-                .font(.headline)
-                .foregroundStyle(Color.appTextPrimary)
-
+        VStack(alignment: .leading, spacing: 0) {
             ScrollView(
                 .horizontal,
                 showsIndicators: false
@@ -452,14 +447,15 @@ struct HomeView: View {
 
                 HStack(spacing: 10) {
 
-                    ForEach(MockData.categories) { category in
+                    ForEach(MockData.categories.filter { $0.name != "See All" }) { category in
 
                         Button {
-
                             withAnimation(
                                 .easeInOut(duration: 0.25)
                             ) {
-                                selectedCategory = category.name
+                                selectedCategory = selectedCategory == category.name
+                                    ? "See All"
+                                    : category.name
                             }
 
                         } label: {

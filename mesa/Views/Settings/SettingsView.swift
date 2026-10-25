@@ -199,12 +199,15 @@ struct SettingsView: View {
                     Text(authManager.displayName ?? localized("Sua conta", fallback: "Your account"))
                         .font(.headline)
                         .foregroundStyle(Color.appTextPrimary)
+                        .lineLimit(1)
                     accountSubtitle
                         .font(.subheadline)
                         .foregroundStyle(Color.appTextSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 accountStatus
             }
@@ -232,19 +235,10 @@ struct SettingsView: View {
         switch authManager.state {
         case .checkingSession:
             ProgressView().tint(Color.appAccent)
-        case .signedOut:
+        case .signedOut, .signedIn:
             Image(systemName: "chevron.right")
                 .font(.caption.bold())
                 .foregroundStyle(Color.appTextSecondary)
-        case .signedIn:
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("Editar perfil")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Color.appAccent)
-                Image(systemName: "chevron.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(Color.appTextSecondary)
-            }
         }
     }
 
@@ -273,16 +267,30 @@ struct SettingsView: View {
     ) -> some View {
         HStack(spacing: 12) {
             settingIcon(icon)
+
             Text(title)
                 .foregroundStyle(Color.appTextPrimary)
-            Spacer()
-            Picker(title, selection: selection) {
-                ForEach(options, id: \.value) { option in
-                    Text(option.title).tag(option.value)
+                .lineLimit(1)
+                .layoutPriority(1)
+
+            Spacer(minLength: 8)
+
+            Menu {
+                Picker(title, selection: selection) {
+                    ForEach(options, id: \.value) { option in
+                        Text(option.title).tag(option.value)
+                    }
                 }
+            } label: {
+                HStack(spacing: 6) {
+                    Text(options.first { $0.value == selection.wrappedValue }?.title ?? "")
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(Color.appAccent)
+                .fixedSize()
             }
-            .labelsHidden()
-            .tint(Color.appAccent)
         }
         .padding(.vertical, 14)
     }
