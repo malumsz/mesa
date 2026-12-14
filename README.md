@@ -1,12 +1,14 @@
 # Mesa
 
+[![CI](https://github.com/malumsz/mesa/actions/workflows/ci.yml/badge.svg)](https://github.com/malumsz/mesa/actions/workflows/ci.yml)
+
 Mesa is a bilingual iOS recipe organizer built with SwiftUI and SwiftData. It lets users create and manage recipes, mark favorites, sync them with an account, and turn public cooking videos into structured recipes with AI.
 
 The project is designed as a small, zero-cost application. Its current services and architecture are intentionally kept within free tiers, without mandatory billing or automatic paid overages.
 
 ## Project status
 
-Mesa is under active development. The main recipe experience, local persistence, AI-assisted social video import, localization, account authentication, profiles, and the initial cloud recipe synchronization are working. Recipe-image synchronization is still in progress.
+Mesa is under active development. The main recipe experience, local persistence, AI-assisted social video import, localization, account authentication, profiles, recipe lists, sharing, and cloud synchronization (including recipe images) are working.
 
 ## Features
 
@@ -74,13 +76,15 @@ Mesa is under active development. The main recipe experience, local persistence,
 └──────────────────────────────────────────┘
 ```
 
-Recipe data is synchronized per account with Supabase while SwiftData remains the local offline cache. Recipe images still remain on the device until the Storage synchronization milestone is complete.
+Recipe data and images are synchronized per account with Supabase, while SwiftData remains the local offline cache.
 
 ## Repository structure
 
 ```text
 mesa/
 ├── backend/                         # FastAPI endpoints and backend tests
+├── docs/                            # Setup guides and email templates
+├── MesaShareExtension/              # Share extension target
 ├── mesa/
 │   ├── Configuration/               # Local configuration templates
 │   ├── Localization/                # Explicit app-language helpers
@@ -89,6 +93,7 @@ mesa/
 │   ├── Theme/                       # Shared colors and visual tokens
 │   └── Views/                       # SwiftUI screens and components
 ├── mesa.xcodeproj/                  # Xcode project
+├── supabase/migrations/             # Database schema and RLS policies
 ├── requirements.txt                 # Python dependencies
 └── vercel.json                      # Vercel Function configuration
 ```
@@ -107,7 +112,7 @@ mesa/
 ### 1. Clone and open the project
 
 ```bash
-git clone <your-private-repository-url>
+git clone https://github.com/malumsz/mesa.git
 cd mesa
 open mesa.xcodeproj
 ```
@@ -142,7 +147,7 @@ uvicorn backend.main:app --reload
 
 The backend exposes a public health endpoint at `/api/health` and protects recipe-import endpoints with the `X-API-Key` header.
 
-For Vercel deployment, add the same four environment variables under **Project Settings → Environment Variables**. Do not commit `backend/.env`.
+For Vercel deployment, add the same environment variables listed in `backend/.env.example` under **Project Settings → Environment Variables**. Do not commit `backend/.env`.
 
 ### 3. Configure the iOS backend client
 
@@ -243,14 +248,10 @@ Pricing and quota behavior can change, so they should be verified before replaci
 
 ## Roadmap
 
-- Account profile details
-- Password recovery
-- Recipe-image synchronization with Supabase Storage
-- Recipe sharing with author attribution
 - More advanced conflict handling and offline deletion retries
 - Additional accessibility and localization review
 - Broader automated test coverage
 
 ## License
 
-This is currently a private project. No public license has been granted.
+Mesa is released under the [MIT License](LICENSE).

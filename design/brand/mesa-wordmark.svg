@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="240" viewBox="0 0 760 240" fill="none">
-  <title>Mesa — lettering personalizado arredondado</title>
-  <g id="Custom_Mesa_Lettering" transform="translate(18 10)" stroke="#2B211B" stroke-width="28" stroke-linecap="round" stroke-linejoin="round">
-    <path id="m" d="M0 210V111C0 92 14 79 32 79C53 79 68 94 68 116V210V113C68 92 84 79 104 79C125 79 140 95 140 117V210"/>
-    <path id="e" d="M194 151H302C302 108 281 79 247 79C212 79 189 108 189 145C189 185 214 212 251 212C273 212 291 203 304 190"/>
-    <path id="s" d="M371 103C385 83 408 77 429 82C449 86 462 99 463 113C464 131 447 140 418 145C388 150 371 159 374 177C377 197 400 211 425 210C446 209 462 200 472 187"/>
-    <path id="a" d="M617 91V210M615 145C615 106 592 79 558 79C524 79 502 106 502 145C502 185 525 212 558 212C592 212 615 185 615 145Z"/>
-  </g>
-</svg>
