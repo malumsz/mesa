@@ -23,11 +23,9 @@
 </p>
 
 <p align="center">
-  <a href="https://vimeo.com/1254995381">
-    <img src="docs/images/splash-video.jpg" width="640" alt="Watch the Mesa splash animation on Vimeo">
-  </a>
+  <img src="docs/images/splash.gif" width="640" alt="Mesa splash screen animation">
   <br>
-  <sub>▶ <a href="https://vimeo.com/1254995381">Watch the splash animation on Vimeo</a></sub>
+  <sub><a href="https://vimeo.com/1254995381">Watch on Vimeo</a></sub>
 </p>
 
 ![Mesa running on iPhone](docs/images/hero.jpg)
