@@ -9,9 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/malumsz/mesa/actions/workflows/ci.yml">
-    <img src="https://github.com/malumsz/mesa/actions/workflows/ci.yml/badge.svg" alt="CI status">
-  </a>
+  <img src="https://shieldcn.dev/github/ci/malumsz/mesa.svg" alt="CI status">
   <img src="https://shieldcn.dev/badge/platform-iOS%2026.2-000000.svg?logo=apple&logoColor=ffffff" alt="Platform: iOS 26.2">
   <img src="https://shieldcn.dev/badge/language-Swift%205-F05138.svg?logo=swift&logoColor=ffffff" alt="Language: Swift 5">
   <img src="https://shieldcn.dev/badge/runtime-Python%203.13-3776AB.svg?logo=python&logoColor=ffffff" alt="Runtime: Python 3.13">
