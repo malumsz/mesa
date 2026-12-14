@@ -2,10 +2,10 @@
   <img src="docs/images/icon.png" width="112" alt="Mesa app icon">
 </p>
 
-<h1 align="center">Mesa</h1>
+<h1 align="center">mesa</h1>
 
 <p align="center">
-  A bilingual iOS recipe organizer that turns cooking videos and photos into structured recipes with AI.
+ A simple and intuitive app for organizing recipes and turning cooking inspiration into practical, easy-to-follow meals, with AI powered recipe imports.
 </p>
 
 <p align="center">
@@ -14,29 +14,24 @@
   </a>
   <img src="https://shieldcn.dev/badge/platform-iOS%2026.2-000000.svg?logo=apple&logoColor=ffffff" alt="Platform: iOS 26.2">
   <img src="https://shieldcn.dev/badge/language-Swift%205-F05138.svg?logo=swift&logoColor=ffffff" alt="Language: Swift 5">
-  <img src="https://shieldcn.dev/badge/UI-SwiftUI-0A84FF.svg?logo=swift&logoColor=ffffff" alt="UI: SwiftUI">
-  <img src="https://shieldcn.dev/badge/data-SwiftData-0A84FF.svg" alt="Data: SwiftData">
-  <img src="https://shieldcn.dev/badge/backend-FastAPI-009688.svg?logo=fastapi&logoColor=ffffff" alt="Backend: FastAPI">
   <img src="https://shieldcn.dev/badge/runtime-Python%203.13-3776AB.svg?logo=python&logoColor=ffffff" alt="Runtime: Python 3.13">
-  <img src="https://shieldcn.dev/badge/auth-Supabase-3FCF8E.svg?logo=supabase&logoColor=ffffff" alt="Auth: Supabase">
+  <img src="https://shieldcn.dev/badge/auth-Supabase-3FCF8E.svg?logo=supabase&logoColor=ffffff&labelTextColor=ffffff&valueColor=ffffff&labelOpacity=0.7" alt="Auth: Supabase">
   <img src="https://shieldcn.dev/badge/license-MIT-22c55e.svg?logo=opensourceinitiative&logoColor=ffffff" alt="License: MIT">
-</p>
-
-<p align="center">
-  <img src="docs/images/splash.gif" width="640" alt="Mesa splash screen animation">
-  <br>
-  <sub><a href="https://vimeo.com/1254995381">Watch on Vimeo</a></sub>
 </p>
 
 ![Mesa running on iPhone](docs/images/hero.jpg)
 
+<p align="center">
+  <img src="docs/images/splash.gif" width="1920" alt="Mesa splash screen animation">
+</p>
+
 ## Overview
 
-Mesa is a small, zero-cost recipe app for iOS. It keeps recipes local with SwiftData, syncs them per account with Supabase, and uses a protected FastAPI backend to turn public YouTube, TikTok, and Instagram cooking videos into clean, structured recipes.
+mesa is a small, zero-cost recipe app for iOS. It keeps recipes local with SwiftData, syncs them per account with Supabase, and uses a protected FastAPI backend to turn public YouTube, TikTok, and Instagram cooking videos into clean, structured recipes.
 
-The whole stack is designed to run within free tiers — Vercel Functions, Google Gemini, Apify, and Supabase — without mandatory billing or automatic paid overages.
+The whole stack is designed to run within free tiers — Vercel Functions, Google Gemini, Apify, and Supabase.
 
-> **Status:** under active development. The core recipe experience, AI import, authentication, profiles, recipe lists, sharing, localization, and cloud sync (including images) are working.
+> **Status:** under development. The core recipe experience, AI import, authentication, profiles, recipe lists, sharing, localization, and cloud sync (including images) are working.
 
 ## Features
 
@@ -50,23 +45,11 @@ The whole stack is designed to run within free tiers — Vercel Functions, Googl
 **Import from social video**
 - Paste a public YouTube, TikTok, or Instagram link and let AI extract the recipe.
 - Import directly from the iOS share sheet with the bundled share extension.
-- Generate content in English or Brazilian Portuguese, following the app language.
-- Prevent duplicate imports from the same video.
-- Handle offline states, unavailable videos, cancelled imports, and exhausted AI quotas gracefully.
 
 **Account and sync**
-- Sign up, confirm an email address, sign in, and recover a password with Supabase Auth.
 - Sync recipe text, ingredients, instructions, favorites, images, lists, and deletions per account.
-- Keep SwiftData as the offline cache and surface the current sync state in the UI.
-- Create a deterministic profile avatar stored in the account metadata.
-- Open authentication callbacks directly in the app through `mesa://auth-callback`.
 
-**Experience**
-- English (`en`) and Brazilian Portuguese (`pt-BR`) localization.
-- System, light, and dark appearance.
-- Rounded, warm visual identity built around the Mesa bowl mark.
-
-## Screenshots
+## Previews
 
 ![Discover the features](docs/images/features.jpg)
 
@@ -78,7 +61,6 @@ The whole stack is designed to run within free tiers — Vercel Functions, Googl
 
 - Swift 5 and SwiftUI
 - SwiftData for local persistence
-- String Catalogs (`Localizable.xcstrings`)
 - Supabase Swift SDK and Supabase Auth
 - Share extension for importing links from other apps
 
@@ -95,39 +77,8 @@ The whole stack is designed to run within free tiers — Vercel Functions, Googl
 
 - Supabase Postgres with Row Level Security
 - Supabase Storage for recipe images
-- Versioned SQL migrations in `supabase/migrations/`
 
-## Architecture
-
-```text
-┌──────────────────────────────────────────┐
-│                Mesa iOS                  │
-│                                          │
-│  SwiftUI UI                              │
-│      │                                   │
-│      ├── SwiftData ── Local recipes      │
-│      │                                   │
-│      ├── Supabase ── Auth + recipe sync  │
-│      │                                   │
-│      └── HTTPS + X-API-Key               │
-└──────────────────┬───────────────────────┘
-                   │
-                   ▼
-┌──────────────────────────────────────────┐
-│          FastAPI on Vercel               │
-│  Validates requests and protects the     │
-│  Gemini API key                          │
-└──────────────────┬───────────────────────┘
-                   │
-                   ▼
-┌──────────────────────────────────────────┐
-│          Google Gemini API               │
-│  Analyzes the video and returns a        │
-│  structured recipe response              │
-└──────────────────────────────────────────┘
-```
-
-Recipe data and images are synchronized per account with Supabase, while SwiftData remains the local offline cache.
+> Recipe data and images are synchronized per account with Supabase, while SwiftData remains the local offline cache.
 
 ## Repository structure
 
@@ -200,7 +151,7 @@ uvicorn backend.main:app --reload
 
 The backend exposes a public health endpoint at `/api/health` and protects recipe-import endpoints with the `X-API-Key` header.
 
-For Vercel deployment, add the same environment variables listed in `backend/.env.example` under **Project Settings → Environment Variables**. Do not commit `backend/.env`.
+For Vercel deployment, add the same environment variables listed in `backend/.env.example` under **Project Settings → Environment Variables**.
 
 ### 3. Configure the iOS backend client
 
@@ -227,7 +178,7 @@ In the Supabase dashboard, open the project's **Connect** panel and copy:
 - Project URL
 - Publishable key
 
-Add those values to `SupabaseConfiguration.swift`. Never place a `service_role` key or any `sb_secret_...` key inside the iOS app.
+Add those values to `SupabaseConfiguration.swift`.
 
 Then open **Authentication → URL Configuration** in Supabase and configure:
 
@@ -273,36 +224,12 @@ Mesa currently supports:
 - English (`en`)
 - Brazilian Portuguese (`pt-BR`)
 
-UI copy is stored in `mesa/Localizable.xcstrings`. The selected language is applied inside the app instead of relying only on the device language. AI-imported recipes also use the selected app language as their output language.
+UI copy is stored in `mesa/Localizable.xcstrings`.
 
-New user-facing text, validation messages, and errors should always be added in both languages.
+## Free-tier limitations
 
-## Security notes
-
-- `GEMINI_API_KEY` must exist only in the backend environment.
-- `APIFY_API_TOKEN` must exist only in the backend environment.
-- `CLOUDFLARE_API_TOKEN` must exist only in the backend environment.
-- `MESA_API_KEY` must never be committed, even though a value distributed inside an iOS app can ultimately be extracted.
-- The Supabase publishable key is designed for client applications. Database security is enforced with Row Level Security.
-- Never use Supabase `service_role` or secret keys in the iOS target.
-- `.env`, `.vercel`, `BackendConfiguration.swift`, and `SupabaseConfiguration.swift` are ignored by Git.
-- Review staged files before every push to avoid publishing local credentials.
-
-## Free-tier constraint
-
-Every dependency, hosted service, and product decision in Mesa must remain usable without monetary cost. Do not enable mandatory billing, automatic paid overages, or paid-only infrastructure.
-
-Current AI imports depend on the free quotas offered by Vercel, Gemini, Apify, Cloudflare, and Supabase. When a provider's quota is exhausted, Mesa reports the condition instead of creating paid overages. Supabase free projects may also pause after a period of low activity and can be resumed from the dashboard.
-
-Pricing and quota behavior can change, so they should be verified before replacing or adding any external service.
-
-## Roadmap
-
-- More advanced conflict handling and offline deletion retries
-- Additional accessibility and localization review
-- Broader automated test coverage
-- iPhone and iPad layout polish
+Current AI imports depend on the free quotas offered by Vercel, Gemini, Apify, Cloudflare, and Supabase. When a provider's quota is exhausted, mesa reports the condition instead of creating paid overages. Supabase free projects may also pause after a period of low activity and can be resumed from the dashboard.
 
 ## License
 
-Mesa is released under the [MIT License](LICENSE).
+mesa is released under the [MIT License](LICENSE).
