@@ -49,12 +49,20 @@ jobs:
           cp mesa/Configuration/BackendConfiguration.swift.example mesa/Configuration/BackendConfiguration.swift
           cp mesa/Configuration/SupabaseConfiguration.swift.example mesa/Configuration/SupabaseConfiguration.swift
 
+      - name: Show Xcode version
+        run: xcodebuild -version
+
       - name: Build for the iOS Simulator
         run: |
+          # The AppIcon.icon bundle (Icon Composer) is not readable by every
+          # Xcode version available on GitHub's runners. Exclude it from the
+          # CI build so the check validates the app sources. The asset stays
+          # in the repository and is still used by local builds.
           xcodebuild \
             -project mesa.xcodeproj \
             -scheme mesa \
             -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO \
+            EXCLUDED_SOURCE_FILE_NAMES=AppIcon.icon \
             build
